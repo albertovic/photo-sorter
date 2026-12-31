@@ -654,6 +654,8 @@ def divide(name):
                 failed.append(rel)
                 if os.path.exists(tmp):
                     os.remove(tmp)
+        if any(t.startswith(f'{root}/Favorites/') for _, _, t, _ in todo):
+            edited_folder(name)
         wanted = {os.path.relpath(t, root) for _, _, t, _ in todo}
         stale = [r for r in mine if r not in wanted and os.path.exists(f'{root}/{r}')]
         return dict(done=done, skipped=skipped, failed=failed, stale=stale, folder=root,
@@ -755,9 +757,41 @@ def darktable():
     return f'{HOME}/AppImages/{max(apps, key=ver)}' if apps else shutil.which('darktable')
 
 
-def edit(name):
+def edited_folder(name):
+    """The folder in Edited with the same name as the shoot, made if it is not there."""
+    if name not in folders():
+        raise RuntimeError('That folder is not there any more.')
+    os.makedirs(f'{EDITED}/{name}', exist_ok=True)
+    return f'{EDITED}/{name}'
+
+
+def exported(name):
+    """The favorites that already have a finished version in Edited/<shoot> (darktable adds _01 to a second one)."""
     b = batches.get(name) or scan(name)
-    fav = [i for i in b['items'] if choices.get(i['id'], {}).get('f') and i['kind'] != 'video']
+    try:
+        have = {os.path.splitext(f)[0].lower() for f in os.listdir(f'{EDITED}/{name}') if not f.startswith('.')}
+    except FileNotFoundError:
+        have = set()
+    have |= {re.sub(r'_\d\d$', '', s) for s in have}
+    return [i['id'] for i in b['items'] if choices.get(i['id'], {}).get('f') and i['kind'] != 'video'
+            and os.path.splitext(i['file'])[0].lower() in have]
+
+
+def darktable_open():
+    for p in os.listdir('/proc'):
+        if p.isdigit():
+            try:
+                with open(f'/proc/{p}/comm') as f:
+                    if f.read().strip() == 'darktable':
+                        return True
+            except OSError:
+                pass
+    return False
+
+
+def edit(name, only=None):
+    b = batches.get(name) or scan(name)
+    fav = [i for i in b['items'] if choices.get(i['id'], {}).get('f') and i['kind'] != 'video' and (only is None or i['id'] in only)]
     files = []
     for i in fav:                                            # the copy in Favorites if Divide made one
         p = (i['raws'] or [i['path']])[0]
@@ -766,9 +800,11 @@ def edit(name):
     app = darktable()
     if not app:
         raise RuntimeError('I could not find darktable on this laptop.')
+    was_open = darktable_open()                              # then it keeps the export folder it already had
     if files:
-        subprocess.Popen([app, *files], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return dict(n=len(files), jpg=sum(not i['raws'] for i in fav))
+        out = edited_folder(name)
+        subprocess.Popen([app, *files, '--conf', f'plugins/imageio/storage/disk/file_directory={out}/$(FILE_NAME)'], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return dict(n=len(files), jpg=sum(not i['raws'] for i in fav), open=was_open)
 
 
 # ---------- camera card ----------
@@ -1156,6 +1192,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(view(b))
             if u.path == '/api/stacks':
                 return self.send(dict(stacks=stacks(q['name'])))
+            if u.path == '/api/exported':
+                return self.send(dict(ids=exported(q['name'])))
             if u.path == '/api/cards':
                 return self.send(dict(cards=cards(), job=job))
             if u.path == '/api/card':
@@ -1287,7 +1325,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/api/ping':
             return {}
         if self.path == '/api/edit':
-            return edit(d['name'])
+            return edit(d['name'], d.get('ids'))
         if self.path == '/api/open':
             p = f"{LIB}/{d['name']}"
             if d['name'] in folders() and os.path.isdir(p):

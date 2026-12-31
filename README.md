@@ -47,7 +47,9 @@ Near-identical shots are grouped, with the sharpest on top. Use `Ctrl` with the 
 - **Divide into folders** copies your picks into new folders inside the shoot. The originals stay where they are.
   - `Favorites`: RAW and JPEG together
   - `iCloud/JPEG`, `iCloud/RAW` and `iCloud/Videos`: upload the `JPEG` folder to iCloud Photos yourself
-- **Open in darktable** opens the RAW files of your favorites.
+- **Edit** shows your favorites with a tick on each. Untick the ones you don't want and open the rest in darktable. The app
+  makes a folder in `Edited` with the shoot's name and sets darktable to export there. Photos you already exported are marked
+  *Already in Edited* and start unticked. If darktable was already open, it keeps the export folder it had.
 - **Move to the Trash** removes the photos marked Delete: RAW, JPEG and any copies in that shoot.
 - **Dates** corrects a camera whose clock was wrong. The new date goes on the iCloud copies, not the originals.
 
