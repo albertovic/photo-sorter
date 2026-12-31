@@ -72,6 +72,7 @@ def save(path, obj):
 
 
 choices = load('choices.json', {})       # id -> {f, i, n, file, folder}
+place = load('place.json', {})             # last: shoot opened last, at: shoot -> photo seen last
 settings = load('settings.json', {'shift': {}})   # shift: folder -> camera -> hours
 try:
     with open(f'{CACHE}/files.json') as f:
@@ -240,7 +241,7 @@ def view(b):
         pub.append(dict(id=i['id'], file=i['file'], dt=when(b, i), kind=i['kind'], raw=bool(i['raws']),
                         f=c.get('f', False), i=c.get('i', False), n=c.get('n', False), x=c.get('x', False),
                         sf=s.get('f', False), si=s.get('i', False), note=s.get('note', '')))
-    return dict(name=b['name'], items=pub, shift=b['shift'], empty=b['empty'], other=b['other'],
+    return dict(name=b['name'], items=pub, at=place.get('at', {}).get(b['name']), shift=b['shift'], empty=b['empty'], other=b['other'],
                 dup=b['dup'], files=b['files'], out=f"{LIB}/{b['name']}",
                 divided=any(os.path.isdir(f"{LIB}/{b['name']}/{m}") for m in MINE))
 
@@ -1148,7 +1149,7 @@ class Handler(BaseHTTPRequestHandler):
                 page = page.replace('{{CONFIG}}', json.dumps(cfg).replace('<', '\\u003c'))
                 return self.send(page, 'text/html; charset=utf-8')
             if u.path == '/api/folders':
-                return self.send(dict(folders=overview()))
+                return self.send(dict(folders=overview(), last=place.get('last')))
             if u.path == '/api/batch':
                 b = scan(q['name'])
                 threading.Thread(target=warm, args=(b,), daemon=True).start()
@@ -1247,6 +1248,13 @@ class Handler(BaseHTTPRequestHandler):
                     with open(f'{DATA}/history.log', 'a') as h:
                         h.write(json.dumps(dict(at=now, id=k, file=items[k]['file'], folder=items[k]['folder'], **new)) + '\n')
                 save(f'{DATA}/choices.json', choices)
+            return {}
+        if self.path == '/api/at':                            # to carry on from the same photo another day
+            if d['name'] in folders() and ID.fullmatch(d['id']):
+                with lock:
+                    place['last'] = d['name']
+                    place.setdefault('at', {})[d['name']] = d['id']
+                    save(f'{DATA}/place.json', place)
             return {}
         if self.path == '/api/shift':
             h = float(d['hours'])

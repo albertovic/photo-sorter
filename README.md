@@ -26,15 +26,18 @@ the card is safe to format. It never changes the card.
 
 | Button | Key | What it means |
 | --- | --- | --- |
-| **Favorite** | `F` | Edit this one |
-| **iCloud** | `I` | Keep it as a memory. A photo can be both. |
-| **No** | `N` | Seen, not picked. The photo stays where it is. |
-| **Delete** | `Delete` | Very bad photo. Only marks it until you confirm in Finish. |
+| **Favorite** | `1` or `F` | Edit this one |
+| **iCloud** | `2` or `I` | Keep it as a memory. A photo can be both. |
+| **No** | `3` or `N` | Seen, not picked. The photo stays where it is. |
+| **Delete** | `4` or `Delete` | Very bad photo. Only marks it until you confirm in Finish. |
 
 Click a photo to see it large, click again to zoom in, and use the left and right arrows to move on. **One by one**
 goes through everything you haven't sorted.
 
-Near-identical shots are grouped, with the sharpest on top. Use the up and down arrows to go through a group and
+Every choice is saved right away, so you can close the app or turn off the laptop at any time. **Continue where you
+left off** takes you back to the same photo.
+
+Near-identical shots are grouped, with the sharpest on top. Use `Ctrl` with the left and right arrows to stay inside a group, and
 **Compare with similar** to see two side by side. Picking one marks the others you haven't decided on as No.
 
 ![Two similar shots side by side](docs/compare.jpg)

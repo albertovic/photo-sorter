@@ -61,11 +61,12 @@ figure.st{box-shadow:5px 5px 0 -1px var(--card),5px 5px 0 0 var(--dim)}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--on);flex:none}input[type=text],input[type=date]{font:inherit;min-height:44px;padding:0 10px;border:1.5px solid var(--dim);border-radius:4px;background:var(--card);color:inherit}#cn{flex:1 1 260px;max-width:460px}
 progress{width:100%;height:14px;accent-color:var(--on)}.good{color:light-dark(#22703c,#7fd09a)}
 button[data-t=x][aria-pressed=true]{background:#b3261e;border-color:#b3261e;color:#fff}#v button[data-t=x][aria-pressed=true]{background:#e5534b;border-color:#e5534b;color:#fff}figure.x .v{outline:3px solid #b3261e}figure.x .v img{opacity:.3}#strip .x,#sim .x{opacity:.35;border-bottom-color:#e5534b}
+kbd{font:600 12px system-ui;border:1px solid currentColor;border-radius:3px;padding:0 5px;opacity:.75}
 .live{color:light-dark(#22703c,#7fd09a);font-weight:600}
 </style></head><body>
 <nav><button data-go="">Shoots</button><button data-go="edited">Edited</button><button data-go="import" id="ni">Import</button></nav>
 <main id="home"><h1>Photo sorter</h1>
-<p class="dim">Pick a shoot. New folders in <span data-root-name></span>/Photos show up here by themselves.</p><div id="folders"></div></main>
+<p class="dim">Pick a shoot. New folders in <span data-root-name></span>/Photos show up here by themselves.</p><div id="cont" class="panel" hidden></div><div id="folders"></div></main>
 <main id="card" hidden><h1>Import from card</h1><p class="dim">Copies new photos from your camera card into <span data-root-name></span>/Photos and compares every copy with the card. Nothing on the card is changed or deleted.</p><div id="cb"></div></main>
 <main id="batch" hidden><div class="row"><button id="back">All shoots</button></div>
 <h1 id="title" style="margin-top:14px"></h1><p id="count" class="dim"></p><div id="sug" class="panel" hidden></div>
@@ -88,9 +89,11 @@ const nice=s=>{const d=new Date(s);return d.toLocaleDateString('en-GB',{weekday:
 // ---- list of shoots
 async function home(){B=null;$('batch').hidden=$('card').hidden=true;$('home').hidden=false;document.title='Photo sorter';
  let r;try{r=await api('folders')}catch(e){return say(e.message,0)}
+ const l=r.folders.find(f=>f.name==r.last&&f.ready&&f.done<f.total);$('cont').hidden=!l;if(l)$('cont').innerHTML=`<div class="row"><span>You were sorting <b>${esc(l.name)}</b>: ${l.done} of ${l.total} done.</span><button class="go" data-n="${esc(l.name)}">Continue where you left off</button></div>`;
  $('folders').innerHTML=r.folders.map(f=>`<button class="fold" data-n="${esc(f.name)}"><span class="c">${(f.covers||[]).map(c=>`<img loading="lazy" alt="" src="/thumb/${c}">`).join('')}</span><b>${esc(f.name)}</b>${f.ready?`<span class="dim">${f.done} of ${f.total} sorted${f.f?`, ${plural(f.f,'favorite')}`:''}${f.i?`, ${f.i} for iCloud`:''}</span><span class="bar" style="display:block"><i style="width:${f.total?100*f.done/f.total:0}%"></i></span>`:'<span class="dim">Reading…</span>'}</button>`).join('')||'<p>No folders found.</p>';
  if(r.folders.some(f=>!f.ready))setTimeout(()=>{if(!B&&!location.hash)home()},1500)}
 $('folders').onclick=e=>{const f=e.target.closest('.fold');if(f)location.hash=encodeURIComponent(f.dataset.n)};
+let resume=false;$('cont').onclick=e=>{const b=e.target.closest('button');if(b){resume=true;location.hash=encodeURIComponent(b.dataset.n)}};
 $('back').onclick=()=>location.hash='';
 const route=()=>{const h=location.hash.slice(1),ed=h=='edited',im=h=='import';$('v').close();$('d').close();document.querySelectorAll('nav button').forEach(b=>b.dataset.go==(ed||im?h:'')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));im?importer():h?open_(ed?'':decodeURIComponent(h),ed):home()};
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){if(location.hash.slice(1)==b.dataset.go)route();else location.hash=b.dataset.go}};
@@ -101,7 +104,8 @@ async function open_(n,ed){say('Opening '+(n||'your edited photos')+'…',0);con
  if(location.hash!=at)return;say('');setB(b);filter='all';$('home').hidden=$('card').hidden=true;$('batch').hidden=false;$('back').hidden=$('grp').hidden=!!ed;$('fin').textContent=ed?'Update website':'Finish';scrollTo(0,0);draw();if(!ed)similar(n)}
 function setB(b){const keep=B&&B.name==b.name?B.stacks:null;B=b;by={};b.items.forEach(x=>by[x.id]=x);undo=null;stack(keep)}
 function stack(l){B.stacks=l;stackOf={};(l||[]).forEach(s=>{const m=s.map(k=>by[k]).filter(Boolean);if(m.length>1)m.forEach(x=>stackOf[x.id]=m)})}
-async function similar(n){$('grp').textContent='Looking for similar shots…';try{const r=await api('stacks?name='+encodeURIComponent(n));if(B?.name!=n)return;stack(r.stacks);$('grp').textContent='Group similar';const y=scrollY;if(grouped&&!$('v').open){draw();scrollTo(0,y)}}catch(e){$('grp').textContent='Group similar'}}
+async function similar(n){$('grp').textContent='Looking for similar shots…';try{const r=await api('stacks?name='+encodeURIComponent(n));if(B?.name!=n)return;stack(r.stacks);$('grp').textContent='Group similar';const y=scrollY;if(grouped&&!$('v').open){draw();scrollTo(0,y)}}catch(e){$('grp').textContent='Group similar'}
+ if(resume&&B?.name==n){resume=false;if(!$('v').open)$('start').click()}}
 $('grp').onclick=()=>{grouped=!grouped;draw()};
 // a run of similar shots: the frame on top is the one you picked, else the one Claude suggests, else the sharpest
 const sib=x=>grouped&&stackOf[x.id]||[x];
@@ -126,7 +130,7 @@ function drawEdited(){$('count').textContent=`Your finished photos from ${CFG.ro
 const btns=x=>B.edited?`<div class="r" data-k="${x.id}">${x.soon||x.gone?`<span class="live" style="line-height:44px">${x.soon?'Ready':'Removed'}, not online yet</span>`:x.live?`<span class="live" style="line-height:32px;flex:1 0 100%">✓ On the website</span><button data-t="d">Remove from website</button>`:`<button data-t="w">${x.other?'Replace the one on the website':'Website'}</button>`}</div>`:`<div class="r" data-k="${x.id}">${x.kind=='video'?'':'<button data-t="f">Favorite</button>'}<button data-t="i">iCloud</button><button data-t="n">No</button><button data-t="x">Delete</button></div>`;
 $('grid').addEventListener('load',e=>{const f=e.target.closest('figure');if(!f)return;const r=e.target.naturalWidth/e.target.naturalHeight;by[f.dataset.k].r=r;f.style.setProperty('--r',r.toFixed(3))},true);
 $('grid').addEventListener('error',e=>{const f=e.target.closest('figure');if(f)e.target.alt='This one can’t be shown'},true);
-function paint(){const F=Fs(),c=k=>B.items.filter(F[k][1]).length;$('grp').setAttribute('aria-pressed',grouped);
+function paint(){const F=Fs(),c=k=>B.items.filter(F[k][1]).length;$('start').textContent=!B.edited&&by[B.at]&&c('todo')?'Continue':'One by one';$('grp').setAttribute('aria-pressed',grouped);
  $('filters').innerHTML=Object.keys(F).filter(k=>!['s','x','soon','d'].includes(k)||c(k)).map(k=>`<button data-f="${k}" aria-pressed="${k==filter}">${F[k][0]} ${c(k)}</button>`).join('');
  document.querySelectorAll('.r[data-k]').forEach(r=>{const x=by[r.dataset.k];r.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!x[b.dataset.t]));
   const g=r.closest('figure');if(g&&!B.edited){g.classList.toggle('n',x.n);g.classList.toggle('x',x.x);g.querySelector('.sug').textContent=!done(x)&&(x.sf||x.si)?'Claude suggests '+[x.sf&&'Favorite',x.si&&'iCloud'].filter(Boolean).join(' + '):''}});
@@ -152,14 +156,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-t]'),r=e.t
  const v=e.target.closest('figure .v');if(v)view(v.closest('figure').dataset.k)});
 
 // ---- viewer
-function view(id){list=B.items.filter(Fs()[filter][1]);if(!B.edited)list=shown(list);cur=Math.max(0,list.findIndex(x=>x.id==id));if(!list.length)return;
+function view(id){list=B.items.filter(Fs()[filter][1]);if(!B.edited)list=shown(list);cur=list.findIndex(x=>x.id==id);if(cur<0&&!B.edited&&by[id]){const m=sib(by[id]);cur=list.findIndex(x=>m.includes(x));if(cur>=0)list[cur]=by[id]}cur=Math.max(0,cur);if(!list.length)return;
  $('strip').innerHTML=list.map(x=>`<button data-s="${x.id}" aria-label="${esc(x.file)}"><img loading="lazy" alt="" src="/thumb/${x.id}"></button>`).join('');
  if(!$('v').open)$('v').showModal();show()}
-$('start').onclick=()=>{if(B.edited){const x=B.items.find(FE[filter][1]);return x&&view(x.id)}let x=B.items.find(x=>!done(x));if(filter!='all'&&filter!='todo')x=B.items.find(F[filter][1]);else{filter='all';draw()}if(!x)return say('Everything here is sorted.');view(x.id)};
-function show(){const m=B.edited?[]:sib(list[cur]),nx=m.length>1?m[(m.indexOf(list[cur])+1)%m.length]:list[cur+1],two=cmp&&nx?[list[cur],nx]:[list[cur]];
- $('sim').innerHTML=m.length>1?`<span>${m.length} similar, sharpest first:</span>`+m.map(x=>`<button data-s="${x.id}" aria-label="${esc(x.file)}" aria-current="${x==list[cur]}"><img alt="" src="/thumb/${x.id}"></button>`).join(''):'';$('cmp').textContent=m.length>1?'Compare with similar':'Compare with next';
+$('start').onclick=()=>{if(B.edited){const x=B.items.find(FE[filter][1]);return x&&view(x.id)}let x=B.items.find(x=>!done(x));const a=B.items.findIndex(x=>x.id==B.at);if(x&&a>=0&&B.items.slice(a).some(x=>!done(x)))x=B.items[a];if(filter!='all'&&filter!='todo')x=B.items.find(F[filter][1]);else{filter='all';draw()}if(!x)return say('Everything here is sorted.');view(x.id)};
+let at_;const mark=()=>{if(B.edited||!list[cur])return;B.at=list[cur].id;clearTimeout(at_);const d={name:B.name,id:B.at};at_=setTimeout(()=>api('at',d).catch(()=>{}),300)};
+function show(){mark();const m=B.edited?[]:sib(list[cur]),nx=m.length>1?m[(m.indexOf(list[cur])+1)%m.length]:list[cur+1],two=cmp&&nx?[list[cur],nx]:[list[cur]];
+ $('sim').innerHTML=m.length>1?`<span>${m.length} similar, sharpest first <kbd>Ctrl</kbd> <kbd>←</kbd> <kbd>→</kbd></span>`+m.map(x=>`<button data-s="${x.id}" aria-label="${esc(x.file)}" aria-current="${x==list[cur]}"><img alt="" src="/thumb/${x.id}"></button>`).join(''):'';$('cmp').textContent=m.length>1?'Compare with similar':'Compare with next';
  $('stage').innerHTML=two.map(x=>`<div class="shot"><div class="z">${x.kind=='video'?`<video controls playsinline poster="/big/${x.id}" src="/play/${x.id}"></video>`:`<img src="/big/${x.id}" alt="${esc(x.note||x.file)}" data-z="${x.id}">`}</div><div><div class="cap">${esc(x.file)}, ${nice(x.dt)}${x.note?'. '+esc(x.note):''}</div>${btns(x)}</div></div>`).join('');
- $('pos').textContent=`${cur+1} of ${list.length}`;$('cmp').setAttribute('aria-pressed',cmp);paint();
+ $('pos').textContent=`${cur+1} of ${list.length}`;if(!B.edited){const one=$('stage').querySelector('.r');one&&one.querySelectorAll('button').forEach(b=>b.insertAdjacentHTML('beforeend',` <kbd>${{f:1,i:2,n:3,x:4}[b.dataset.t]}</kbd>`))}$('cmp').setAttribute('aria-pressed',cmp);paint();
  document.querySelectorAll('#strip button').forEach((b,i)=>{b.setAttribute('aria-current',i==cur);if(i==cur){const s=$('strip');s.scrollLeft=b.offsetLeft-s.clientWidth/2+b.clientWidth/2}});
  for(const n of [cur+1,cur+2])if(list[n]&&list[n].kind!='video')new Image().src='/big/'+list[n].id}
 const go=n=>{if(cur+n>=list.length)return say('That was the last one.');if(cur+n>=0){cur+=n;show()}};
@@ -171,8 +176,11 @@ $('v').onclose=()=>{if(!B)return;$('stage').innerHTML='';if(filter!='all'||group
 $('stage').onclick=e=>{const m=e.target;if(!m.dataset.z)return;const z=m.parentNode,b=m.getBoundingClientRect(),
  s=Math.min(b.width/m.naturalWidth,b.height/m.naturalHeight),px=(e.clientX-b.x-(b.width-m.naturalWidth*s)/2)/(m.naturalWidth*s),py=(e.clientY-b.y-(b.height-m.naturalHeight*s)/2)/(m.naturalHeight*s);
  if(z.classList.toggle('big')){const c=()=>{z.scrollLeft=px*m.naturalWidth-z.clientWidth/2;z.scrollTop=py*m.naturalHeight-z.clientHeight/2};c();m.onload=c;m.src='/full/'+m.dataset.z}else{m.onload=null;m.src='/big/'+m.dataset.z}};
-addEventListener('keydown',e=>{if(!$('v').open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName=='VIDEO')return;const k=e.key.toLowerCase(),x=list[cur];if(B.edited&&'finxw'.includes(k)&&k!='w')return;if(k=='w'){if(B.edited)toggle(x,'w');return}
- if(k=='arrowleft')go(-1);else if(k=='arrowright')go(1);else if(k=='f')toggle(x,'f');else if(k=='i')toggle(x,'i');else if(k=='n'||k=='x')toggle(x,'n');else if(k=='delete')toggle(x,'x');else if(k=='c')$('cmp').click();else if((k=='arrowdown'||k=='arrowup')&&!B.edited){const m=sib(x);if(m.length>1)swap(m[(m.indexOf(x)+(k=='arrowdown'?1:m.length-1))%m.length])}else return;e.preventDefault()});
+const step=(x,n)=>{const m=sib(x);if(m.length<2)return say('No similar shots for this one.',2500);swap(m[(m.indexOf(x)+n+m.length)%m.length])};
+addEventListener('keydown',e=>{if(!$('v').open||e.metaKey||e.altKey||e.target.tagName=='VIDEO')return;let k=e.key.toLowerCase();const x=list[cur];
+ if(e.ctrlKey){if(!B.edited&&k.startsWith('arrow')){step(x,k=='arrowright'||k=='arrowdown'?1:-1);e.preventDefault()}return}
+ if(!B.edited)k={1:'f',2:'i',3:'n',4:'delete'}[k]||k;if(B.edited&&'finxw'.includes(k)&&k!='w')return;if(k=='w'){if(B.edited)toggle(x,'w');return}
+ if(k=='arrowleft')go(-1);else if(k=='arrowright')go(1);else if(k=='f')toggle(x,'f');else if(k=='i')toggle(x,'i');else if(k=='n'||k=='x')toggle(x,'n');else if(k=='delete')toggle(x,'x');else if(k=='c')$('cmp').click();else if((k=='arrowdown'||k=='arrowup')&&!B.edited)step(x,k=='arrowdown'?1:-1);else return;e.preventDefault()});
 let tx=null;$('stage').addEventListener('touchstart',e=>tx=e.touches.length==1&&!e.target.closest('.big,video,button')?[e.touches[0].clientX,e.touches[0].clientY]:null,{passive:true});
 $('stage').addEventListener('touchmove',e=>{if(e.touches.length>1)tx=null},{passive:true});
 $('stage').addEventListener('touchend',e=>{if(!tx)return;const dx=e.changedTouches[0].clientX-tx[0],dy=e.changedTouches[0].clientY-tx[1];tx=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))go(dx<0?1:-1)});
