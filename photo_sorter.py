@@ -51,6 +51,8 @@ for d in (DATA, CACHE):
 lock = threading.RLock()          # choices, settings, file index
 last_seen = time.time()
 batches, items = {}, {}           # folder name -> batch, id -> item
+finals = {}                       # id -> item, for finished photos in Edited and Favorites
+indexed = threading.Event()       # every shoot has been read once
 batch_locks = {}
 
 
@@ -132,12 +134,54 @@ def scan(name):
     with lock:
         bl = batch_locks.setdefault(name, threading.Lock())
     with bl:
-        return _scan(name)
+        for n in range(3):
+            try:
+                return _scan(name)
+            except FileNotFoundError:                         # the sync took a file away while we were looking: look again
+                if n == 2:
+                    raise
+                time.sleep(0.5)
+
+
+def renamed(name):
+    """When a shoot's folder gets another name, its dates, place and list of copies move along."""
+    ino = os.stat(f'{LIB}/{name}').st_ino
+    with lock:
+        known = place.setdefault('folders', {})
+        if known.get(name) == ino:
+            return
+        was = next((n for n, i in known.items() if i == ino and n != name and not os.path.isdir(f'{LIB}/{n}')), None)
+        if was:                                               # the number can also be handed out again, so compare what is inside
+            old = {os.path.basename(p) for p in fileinfo if p.startswith(f'{LIB}/{was}/')}
+            new = {f for _, _, fs in os.walk(f'{LIB}/{name}') for f in fs}
+            if not old or len(old & new) * 2 < len(old):
+                was = None
+        if was and not divide_lock.acquire(blocking=False):
+            return                                            # a Divide is writing the same lists: next time
+        if was:
+            log = load('divided.json', {})
+            for d in (settings['shift'], log, place.get('at', {})):
+                if was in d and name not in d:
+                    d[name] = d.pop(was)
+            for c in choices.values():
+                if c.get('folder') == was:
+                    c['folder'] = name
+            if place.get('last') == was:
+                place['last'] = name
+            save(f'{DATA}/divided.json', log)
+            save(f'{DATA}/settings.json', settings)
+            save(f'{DATA}/choices.json', choices)
+            known.pop(was)
+            batches.pop(was, None)
+            divide_lock.release()
+        known[name] = ino
+        save(f'{DATA}/place.json', place)
 
 
 def _scan(name):
     if name not in folders():
         raise KeyError(name)
+    renamed(name)
     jpg, raw, vid, other, empty = [], [], [], [], []
     for r, ds, fs in os.walk(f'{LIB}/{name}'):
         ds[:] = sorted(d for d in ds if not d.startswith('.'))
@@ -159,7 +203,8 @@ def _scan(name):
     stems = {}
     for p in jpg:
         stems.setdefault(st(p), []).append(p)
-    lone = [p for p in raw if st(p) not in stems]            # RAWs without their own JPG
+    beside = {(os.path.dirname(p), st(p)) for p in jpg}
+    lone = [p for p in raw if (os.path.dirname(p), st(p)) not in beside]   # RAWs without a JPG next to them
     meta = info(jpg + vid + lone)
     out = {}
     for p in jpg + vid:
@@ -167,11 +212,12 @@ def _scan(name):
         it = out.get(m['md5'])
         if it:
             it['copies'] += 1
+            it['dirs'].add(os.path.dirname(p))
             if len(os.path.basename(p)) < len(it['file']):   # show the plain name, not "IMG_1 1"
                 it['path'], it['file'] = p, os.path.basename(p)
             continue
         out[m['md5']] = dict(id=m['md5'], path=p, file=os.path.basename(p), dt=m['dt'], cam=m['cam'],
-                             kind='video' if p in vid else 'photo', raws=[], copies=0, folder=name)
+                             kind='video' if p in vid else 'photo', raws=[], copies=0, folder=name, dirs={os.path.dirname(p)})
     by = {}
     for it in out.values():
         if it['kind'] == 'photo':
@@ -179,8 +225,11 @@ def _scan(name):
     twin = 0
     for p in raw:
         s = st(p)
-        if s in stems:
-            for it in by.get(s, []):
+        # Its JPG is the one next to it, or one elsewhere in the shoot that was taken in the same second.
+        own = [it for it in by.get(s, []) if (os.path.dirname(p) in it['dirs'] if p not in meta else
+                                              (it['cam'], it['dt']) == (meta[p]['cam'], meta[p]['dt']))]
+        if own or p not in meta:                             # not in meta: the RAW of an exact second copy
+            for it in own:
                 it['raws'].append(p)
             continue
         mate = next((q for q in raw if q != p and st(q) == base(s)), None)
@@ -212,7 +261,8 @@ def shifts(name, lst):
     for cam in sorted({i['cam'] for i in lst}):
         dts = sorted(datetime.fromisoformat(i['dt']) for i in lst if i['cam'] == cam)
         hours, how = 0, ''
-        if m and abs((dts[0].date() - datetime.fromisoformat(m[1]).date()).days) > 1:
+        day = timedelta(days=1)                               # a shoot of several days, named after any of them, is fine
+        if m and not dts[0].date() - day <= datetime.fromisoformat(m[1]).date() <= dts[-1].date() + day:
             hours = (datetime.fromisoformat(m[1]).date() - dts[0].date()).days * 24
             how = 'guess'
         if cam in saved:
@@ -435,7 +485,23 @@ def true_date(m):
     return datetime.fromisoformat(m['dt']), 0
 
 
+def landing(to, same, taken):
+    """Where in Favorites a photo goes: (path, whether an older version of it is there now). same: this photo's camera
+    and time, as taken and corrected. taken: path without its ending -> path, camera and time of what is there."""
+    base, e = os.path.splitext(to)
+    n, s = 1, base
+    while True:
+        there = taken.get(s.lower())                          # the website and cloud drives ignore capitals and the ending
+        if not there:
+            return s + e, False
+        if there[1:] in same or 'Unknown camera' in (there[1], same[0][0]):
+            return there[0], True
+        n += 1                                                # a different photo with the same name
+        s = f'{base}_{n}'
+
+
 def edited():
+    indexed.wait(120)                                         # the shoots tell which camera's clock was wrong
     ed, fav, other = [], [], []
     for top, lst in ((EDITED, ed), (FAVS, fav)):
         for r, ds, fs in os.walk(top):
@@ -448,6 +514,7 @@ def edited():
     meta, st = info(ed + fav), site_state()
     on = {meta[p]['md5']: os.path.relpath(p, FAVS) for p in fav}
     names = {os.path.relpath(p, FAVS).lower() for p in fav}
+    taken = {os.path.splitext(os.path.relpath(p, FAVS))[0].lower(): (os.path.relpath(p, FAVS), meta[p]['cam'], meta[p]['dt']) for p in fav}
     out = {}
     for p in ed + fav:
         m = meta[p]
@@ -457,7 +524,7 @@ def edited():
             continue                                          # our own copy with a corrected date: shown as its original
         d, h = true_date(m)
         f = os.path.basename(p)
-        to = f'{d:%Y/%m}/{f}'
+        to, other_ = landing(f'{d:%Y/%m}/{f}', [(m['cam'], d.isoformat()), (m['cam'], m['dt'])], taken)
         sent = st['sent'].get(m['md5'], {}).get('to')
         live = on.get(m['md5']) or (sent if sent and sent.lower() in names else None)
         folder = os.path.relpath(os.path.dirname(p), EDITED) if p in ed else 'Only in Favorites'
@@ -465,9 +532,9 @@ def edited():
                              folder='Edited', group='Not in a folder' if folder == '.' else folder, to=live or to,
                              live=bool(live), d=bool(live) and m['md5'] in st['drops'],
                              soon=any(x['id'] == m['md5'] and not x.get('drop') for x in st['waiting']),
-                             gone=not live and any(x['id'] == m['md5'] and x.get('drop') for x in st['waiting']), other=not live and to.lower() in names, w=not live and m['md5'] in st['picks'])
+                             gone=not live and any(x['id'] == m['md5'] and x.get('drop') for x in st['waiting']), other=not live and other_, w=not live and m['md5'] in st['picks'])
     with lock:
-        items.update(out)
+        finals.update(out)
     for i in out.values():
         i['insta'] = i['group'].split('/')[0].lower() == 'instagram' or bool(re.search(r'_insta(gram)?$', os.path.splitext(i['file'])[0], re.I))
     keys = ('id', 'file', 'dt', 'kind', 'insta', 'group', 'to', 'live', 'soon', 'gone', 'd', 'other', 'w')
@@ -513,7 +580,8 @@ def web_view():
             raise RuntimeError('This website can’t be arranged here yet: its build.py has no --list option.')
         st = site_state()
         out = [w for w in st['waiting'] if w.get('drop')]
-        return dict(groups=groups, picks=len(st['picks']), drops=len(st['drops']), waiting=len(st['waiting']) - len(out), dropped=len(out),
+        now = {m['md5'] for m in info(edited_files() + edited_files(FAVS)).values()}
+        return dict(groups=groups, picks=sum(k in now for k in st['picks']), drops=sum(k in now or k in st['sent'] for k in st['drops']), waiting=len(st['waiting']) - len(out), dropped=len(out),
                     changed=[f for f in WEB_FILES if git('status', '--porcelain', '--', f, ok=True)], unsent=not_online())
 
 
@@ -589,7 +657,7 @@ def site_prepare():
         edited()
         st = site_state()
         for k in list(st['drops']):
-            it = items.get(k)
+            it = finals.get(k)
             dst = it and it['live'] and f"{FAVS}/{it['to']}"
             st['drops'].remove(k)
             if dst and os.path.isfile(dst):
@@ -599,7 +667,8 @@ def site_prepare():
                 os.remove(dst)
         save(f'{DATA}/site.json', st)
         for k in list(st['picks']):
-            it = items.get(k)
+            edited()                                          # again for each, because the one before may have taken the name
+            it = finals.get(k)
             if not it or not os.path.exists(it['path']):
                 st['picks'].remove(k)
                 continue
@@ -649,7 +718,12 @@ def site_undo():
 def site_publish():
     with site_lock:
         st = site_state()
-        git('fetch')
+        try:
+            git('fetch')
+        except RuntimeError as e:
+            print('fetch', e, file=sys.stderr)
+            raise RuntimeError('I could not reach GitHub, so nothing went online. Check the internet and try again.')
+        rebuild()
         if git('rev-list', '--count', 'HEAD..@{u}') != '0':
             raise RuntimeError('The website was changed from somewhere else. Ask Claude to bring the two together first.')
         ours = ['photos', 'index.html', 'about.html'] + [f for f in ('build.py', *WEB_FILES)
@@ -777,9 +851,9 @@ def divide(name):
                 t = os.stat(src).st_mtime if src and not h else datetime.fromisoformat(when(b, i)).timestamp()
                 os.utime(tmp, (t, t))
                 os.makedirs(os.path.dirname(target), exist_ok=True)
-                shutil.move(tmp, target)
-                mine[rel] = [i['id'], h, os.path.getsize(target)]
+                mine[rel] = [i['id'], h, os.path.getsize(tmp)]    # noted first, so the copy is always known as ours
                 save(f'{DATA}/divided.json', log)
+                shutil.move(tmp, target)
                 done += 1
             except Exception as e:
                 print('divide', rel, repr(e), file=sys.stderr)
@@ -794,7 +868,7 @@ def divide(name):
             part = old[:max(0, delete_room())]
             if not part:
                 work['step'] = 'syncing'
-                if not SYNC_CMD or not sync_now():
+                if not SYNC_CMD or not sync_now() or delete_room() < 1:
                     break
                 continue
             work['step'] = 'tidying'
@@ -816,10 +890,19 @@ SYNC_CMD = env('PS_SYNC', os.path.expanduser(CONFIG.get('sync_command', '')))
 SYNC_LOG = env('PS_SYNCLOG', os.path.expanduser(CONFIG.get('sync_log', '')))
 
 
+def vanished():
+    """Files moved to the Trash since the last good sync."""
+    return room_()[1]
+
+
 def delete_room():
     """How many files can go now. A sync tool can stop when too many vanish between two runs (3% here), so stay below."""
+    return room_()[0]
+
+
+def room_():
     if not SYNC_LOG:
-        return 10 ** 9
+        return 10 ** 9, 0
     total = sum(len(fs) for r, _, fs in os.walk(os.path.dirname(LIB)) if '/.git' not in r)
     begun = synced = ''
     try:
@@ -834,7 +917,8 @@ def delete_room():
                     begun = synced                # a trial run or a resync does not count
     except FileNotFoundError:
         pass
-    return int(total * 0.025) - sum(t['n'] for t in load('trash.json', []) if t['at'] >= synced)
+    n = sum(t['n'] for t in load('trash.json', []) if t['at'] >= synced)
+    return int(total * 0.025) - n, n
 
 
 def files_of(b, marked):
@@ -888,8 +972,9 @@ def start_work(what, name):
             print(what, repr(e), file=sys.stderr)
             work['error'] = str(e)
         work['state'] = 'done'
+    now = dict(work)
     threading.Thread(target=run, daemon=True).start()
-    return work
+    return now
 
 
 def sync_now():
@@ -903,7 +988,7 @@ def sync_now():
                 return False                                  # the sync itself carries on
         if p.returncode:
             return False
-        if delete_room() > room:
+        if delete_room() > room or not vanished():
             return True
         work_stop.wait(10)                                    # the hourly sync was already running: wait for it
     return False
@@ -1005,8 +1090,8 @@ def finished(name, meta=None):
     return res
 
 
-def edited_files():
-    return [os.path.join(r, f) for r, ds, fs in os.walk(EDITED) for f in fs
+def edited_files(top=None):
+    return [os.path.join(r, f) for r, ds, fs in os.walk(top or EDITED) for f in fs
             if not f.startswith('.') and os.path.splitext(f)[1].lower() in ('.jpg', '.jpeg') and os.path.getsize(os.path.join(r, f))]
 
 
@@ -1014,7 +1099,7 @@ def to_edit():
     """Favorites from every shoot that have no finished version yet, newest shoot first."""
     meta, res = info(edited_files()), []
     for name in sorted({c['folder'] for c in list(choices.values()) if c.get('f')} & set(folders()), reverse=True):
-        b = batches.get(name) or scan(name)
+        b = scan(name)
         made = set(finished(name, meta))
         l = [dict(id=i['id'], file=i['file'], dt=when(b, i)) for i in b['items']
              if choices.get(i['id'], {}).get('f') and i['kind'] != 'video' and i['id'] not in made]
@@ -1036,13 +1121,13 @@ def darktable_open():
 
 
 def edit(name, only=None):
-    b = batches.get(name) or scan(name)
+    b = scan(name)
     fav = [i for i in b['items'] if choices.get(i['id'], {}).get('f') and i['kind'] != 'video' and (only is None or i['id'] in only)]
     files = []
     for i in fav:                                            # the copy in Favorites if Divide made one
         p = (i['raws'] or [i['path']])[0]
         q = f"{LIB}/{name}/Favorites/{os.path.basename(p)}"
-        files.append(q if os.path.exists(q) else p)
+        files.append(q if os.path.exists(q) and os.path.getsize(q) == os.path.getsize(p) else p)
     app = darktable()
     if not app:
         raise RuntimeError('I could not find darktable on this laptop.')
@@ -1301,10 +1386,13 @@ def import_card(d):
                 where, stem = os.path.dirname(fr['beside']), os.path.splitext(os.path.basename(fr['beside']))[0]
             else:
                 where, stem = f'{LIB}/{folder}', fr['stem']
-            there = {x.lower() for x in os.listdir(where)} if os.path.isdir(where) else set()
+            if fr['beside']:
+                there = {x.lower() for x in os.listdir(where)}
+            else:                                             # anywhere in the shoot, whatever the ending
+                there = {os.path.splitext(x)[0].lower() for r, _, fs in os.walk(where) for x in fs}
             # Two different photos can share a name, so the RAW and JPG get the same new one.
             n, s = 1, stem
-            while any((s + os.path.splitext(f['name'])[1]).lower() in there for f in fr['new']):
+            while any((s + os.path.splitext(f['name'])[1]).lower() in there for f in fr['new']) if fr['beside'] else s.lower() in there:
                 n += 1
                 s = f'{stem}_{n}'
             for f in fr['new']:
@@ -1439,7 +1527,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == '/api/stacks':
                 return self.send(dict(stacks=stacks(q['name'])))
             if u.path == '/api/settings':
-                return self.send(shot_settings(items[q['id']]))
+                return self.send(shot_settings(items.get(q['id']) or finals[q['id']]))
             if u.path == '/api/toedit':
                 return self.send(to_edit())
             if u.path == '/api/web':
@@ -1463,8 +1551,8 @@ class Handler(BaseHTTPRequestHandler):
                 if p.startswith(os.path.realpath(SITE) + os.sep) and '/.' not in p[len(os.path.realpath(SITE)):] and os.path.isfile(p):
                     return self.file(p)
             m = re.fullmatch(r'/(thumb|big|full|play)/([0-9a-f]{32})', u.path)
-            if m and m[2] in items:
-                it = items[m[2]]
+            if m and (m[2] in items or m[2] in finals):
+                it = items.get(m[2]) or finals[m[2]]
                 if m[1] == 'play':
                     return self.file(playable(it), cache=True)
                 if m[1] == 'full' and it['kind'] != 'raw':
@@ -1562,7 +1650,7 @@ class Handler(BaseHTTPRequestHandler):
             with site_lock:
                 st = site_state()
                 k = d['id']
-                if k in items and ID.fullmatch(k):
+                if k in finals and ID.fullmatch(k):
                     what = 'drops' if d.get('remove') else 'picks'
                     st[what] = [p for p in st[what] if p != k] + ([k] if d['on'] else [])
                     save(f'{DATA}/site.json', st)
@@ -1586,7 +1674,7 @@ class Handler(BaseHTTPRequestHandler):
             work_stop.set()
             return {}
         if self.path == '/api/ping':
-            return {}
+            return {'closing': closing.is_set()}
         if self.path == '/api/edit':
             return edit(d['name'], d.get('ids'))
         if self.path == '/api/open':
@@ -1613,6 +1701,29 @@ def overview():
     return sorted(res, key=lambda r: r['key'], reverse=True)
 
 
+closing = threading.Event()        # the window is shut, the last job is finishing
+
+
+def wait_for_old():
+    """Opened again while the last job of the closed window is still finishing: wait for it, then start afresh."""
+    import urllib.error, urllib.request
+    told = False
+    while True:
+        try:
+            r = urllib.request.Request(f'http://127.0.0.1:{PORT}/api/ping', b'{}', {'Content-Type': 'application/json'})
+            with urllib.request.urlopen(r, timeout=5) as a:
+                if not json.load(a).get('closing'):
+                    return                                    # it is open: its window comes forward
+        except (urllib.error.HTTPError, ValueError):
+            return
+        except OSError:
+            os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), *sys.argv[1:]])
+        if not told:
+            subprocess.Popen(['notify-send', 'Photo sorter', 'Finishing the last job. It opens by itself in a moment.'])
+            told = True
+        time.sleep(0.5)
+
+
 def index_all():
     for n in sorted(folders(), reverse=True):
         try:
@@ -1620,6 +1731,7 @@ def index_all():
                 scan(n)
         except Exception as e:
             print('scan', n, repr(e), file=sys.stderr)
+    indexed.set()
 
 
 def idle_quit(srv):
@@ -1686,6 +1798,7 @@ def main():
         threading.Thread(target=index_all, daemon=True).start()
     except OSError:                       # already running: a second start only shows the window
         srv = None
+        wait_for_old()
     if a.bare:
         if srv:
             threading.Thread(target=idle_quit, args=(srv,), daemon=True).start()
@@ -1698,7 +1811,7 @@ def main():
         threading.Thread(target=srv.serve_forever, daemon=True).start()
     # closing the window lets a running Divide or website step finish first; an import stops after the current file, a
     # Delete after the current photo
-    window(url, lambda: (job_stop.set(), work_stop.set(), divide_lock.acquire(), site_lock.acquire(), card_lock.acquire()))
+    window(url, lambda: (closing.set(), job_stop.set(), work_stop.set(), divide_lock.acquire(), site_lock.acquire(), card_lock.acquire()))
 
 
 if __name__ == '__main__':
