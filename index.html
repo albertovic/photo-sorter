@@ -63,6 +63,7 @@ progress{width:100%;height:14px;accent-color:var(--on)}.good{color:light-dark(#2
 button[data-t=x][aria-pressed=true]{background:#b3261e;border-color:#b3261e;color:#fff}#v button[data-t=x][aria-pressed=true]{background:#e5534b;border-color:#e5534b;color:#fff}figure.x .v{outline:3px solid #b3261e}figure.x .v img{opacity:.3}#strip .x,#sim .x{opacity:.35;border-bottom-color:#e5534b}
 kbd{font:600 12px system-ui;border:1px solid currentColor;border-radius:3px;padding:0 5px;opacity:.75}
 #pick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#pick label{position:relative;cursor:pointer;font-size:13px;color:var(--dim)}#pick img{display:block;height:96px}#pick input{position:absolute;left:5px;top:5px}#pick label:not(:has(:checked)) img{opacity:.35}
+#wb{position:fixed;left:16px;bottom:0;z-index:8;width:min(460px,92vw);border:1px solid var(--dim)}.when{display:flex;gap:12px;margin:12px 0}.when img{height:96px;max-width:40%;object-fit:contain;flex:none}.when .row{margin-top:8px}input[type=time]{font:inherit;min-height:44px;padding:0 10px;border:1.5px solid var(--dim);border-radius:4px;background:var(--card);color:inherit}
 .live{color:light-dark(#22703c,#7fd09a);font-weight:600}
 </style></head><body>
 <nav><button data-go="">Shoots</button><button data-go="edited">Edited</button><button data-go="import" id="ni">Import</button></nav>
@@ -71,10 +72,10 @@ kbd{font:600 12px system-ui;border:1px solid currentColor;border-radius:3px;padd
 <main id="card" hidden><h1>Import from card</h1><p class="dim">Copies new photos from your camera card into <span data-root-name></span>/Photos and compares every copy with the card. Nothing on the card is changed or deleted.</p><div id="cb"></div></main>
 <main id="batch" hidden><div class="row"><button id="back">All shoots</button></div>
 <h1 id="title" style="margin-top:14px"></h1><p id="count" class="dim"></p><div id="sug" class="panel" hidden></div>
-<div id="top" class="row"><span id="filters" class="row"></span><button id="grp" aria-pressed="true">Group similar</button><button id="start" class="go" style="margin-left:auto">One by one</button><button id="fin">Finish</button></div>
+<div id="top" class="row"><span id="filters" class="row"></span><button id="grp" aria-pressed="true">Group similar</button><span class="row" style="margin-left:auto;flex-wrap:nowrap"><button id="start" class="go">One by one</button><button id="edt">Edit</button><button id="fin">Finish</button></span></div>
 <div id="grid"></div></main>
 <dialog id="v" aria-label="Photo viewer"><div id="stage"></div><div id="sim"></div><div class="row" id="vb"><button id="pv">Previous</button><span id="pos"></span><button id="nx">Next</button><button id="cmp" aria-pressed="false">Compare with next</button><button id="cl">Close</button></div><div id="strip"></div></dialog>
-<dialog id="d"></dialog><div id="msg" role="status"></div>
+<div id="wb" class="panel" role="status" hidden></div><dialog id="d"></dialog><div id="msg" role="status"></div>
 <script type="application/json" id="cfg">{{CONFIG}}</script>
 <script>
 let CFG;try{CFG=JSON.parse(document.getElementById('cfg').textContent)}catch(e){CFG={root:'your photo folder',cloud:'',address:''}}document.querySelectorAll('[data-root-name]').forEach(e=>e.textContent=CFG.root);
@@ -102,7 +103,7 @@ addEventListener('hashchange',route);
 
 // ---- one shoot
 async function open_(n,ed){say('Opening '+(n||'your edited photos')+'…',0);const at=location.hash;let b;try{b=await api(ed?'edited':'batch?name='+encodeURIComponent(n))}catch(e){return say(e.message,0)}
- if(location.hash!=at)return;say('');setB(b);filter='all';$('home').hidden=$('card').hidden=true;$('batch').hidden=false;$('back').hidden=$('grp').hidden=!!ed;$('fin').textContent=ed?'Update website':'Finish';scrollTo(0,0);draw();if(!ed)similar(n)}
+ if(location.hash!=at)return;say('');setB(b);filter='all';$('home').hidden=$('card').hidden=true;$('batch').hidden=false;$('back').hidden=$('grp').hidden=$('edt').hidden=!!ed;$('fin').textContent=ed?'Update website':'Finish';scrollTo(0,0);draw();if(!ed)similar(n)}
 function setB(b){const keep=B&&B.name==b.name?B.stacks:null;B=b;by={};b.items.forEach(x=>by[x.id]=x);undo=null;stack(keep)}
 function stack(l){B.stacks=l;stackOf={};(l||[]).forEach(s=>{const m=s.map(k=>by[k]).filter(Boolean);if(m.length>1)m.forEach(x=>stackOf[x.id]=m)})}
 async function similar(n){$('grp').textContent='Looking for similar shots…';try{const r=await api('stacks?name='+encodeURIComponent(n));if(B?.name!=n)return;stack(r.stacks);$('grp').textContent='Group similar';const y=scrollY;if(grouped&&!$('v').open){draw();scrollTo(0,y)}}catch(e){$('grp').textContent='Group similar'}
@@ -173,7 +174,7 @@ $('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);$('cl').onclick=()=>$('v').
 $('sim').onclick=e=>{const b=e.target.closest('button');if(b)swap(by[b.dataset.s])};
 function swap(x){const o=list[cur];list[cur]=x;const b=document.querySelector(`#strip button[data-s="${o.id}"]`);if(b){b.dataset.s=x.id;b.querySelector('img').src='/thumb/'+x.id}show()}
 $('strip').onclick=e=>{const b=e.target.closest('button');if(b){cur=list.findIndex(x=>x.id==b.dataset.s);show()}};
-$('v').onclose=()=>{if(!B)return;$('stage').innerHTML='';if(filter!='all'||grouped)draw();document.querySelector(`figure[data-k="${list[cur]?.id}"]`)?.scrollIntoView({block:'center'})};
+$('v').onclose=()=>{if(!B)return;if(stale)reload();$('stage').innerHTML='';if(filter!='all'||grouped)draw();document.querySelector(`figure[data-k="${list[cur]?.id}"]`)?.scrollIntoView({block:'center'})};
 $('stage').onclick=e=>{const m=e.target;if(!m.dataset.z)return;const z=m.parentNode,b=m.getBoundingClientRect(),
  s=Math.min(b.width/m.naturalWidth,b.height/m.naturalHeight),px=(e.clientX-b.x-(b.width-m.naturalWidth*s)/2)/(m.naturalWidth*s),py=(e.clientY-b.y-(b.height-m.naturalHeight*s)/2)/(m.naturalHeight*s);
  if(z.classList.toggle('big')){const c=()=>{z.scrollLeft=px*m.naturalWidth-z.clientWidth/2;z.scrollTop=py*m.naturalHeight-z.clientHeight/2};c();m.onload=c;m.src='/full/'+m.dataset.z}else{m.onload=null;m.src='/big/'+m.dataset.z}};
@@ -232,21 +233,44 @@ setTimeout(()=>{if(!onImport())watch()},1500);
 // ---- finish
 const D=$('d');
 function finish(){const n=k=>B.items.filter(F[k][1]).length,todo=n('todo'),used=new Set(B.items.filter(x=>x.i).map(x=>x.id));
- D.innerHTML=`<h2>Finish</h2>${todo?`<section><p>${plural(todo,'photo')} not sorted yet.</p><button data-a="rest">Mark the rest as No</button></section>`:''}
+ D.innerHTML=`<h2 id="fr">Finish</h2>${todo?`<section><p>${plural(todo,'photo')} not sorted yet.</p><button data-a="rest">Mark the rest as No</button></section>`:''}
 <section><h2>Divide into folders</h2><p>Copies your picks into new folders inside this shoot. The originals stay where they are.</p>
 <p><b>Favorites</b>: ${plural(n('f'),'photo')}, RAW and JPEG together<br><b>iCloud</b>: ${n('i')}, in separate <b>JPEG</b> and <b>RAW</b> folders${B.items.some(x=>x.i&&x.kind=='video')?', plus <b>Videos</b>':''}</p>
-${n('f')+n('i')?'<button data-a="divide" class="go">Divide into folders</button>':'<p class="dim">Choose some photos first.</p>'}<div id="res" role="status"></div></section>
-${n('f')?`<section><h2>Edit</h2><p id="eh">Opens the RAW files of your favorites in darktable.</p><div id="pick"></div><div class="row"><button data-a="edit">Open in darktable</button><button data-a="none" hidden>Untick all</button></div></section>`:''}
-${n('x')?`<section><h2>Delete</h2><p>${plural(n('x'),'bad photo')} marked: ${names(B.items.filter(x=>x.x).map(x=>x.file))}.</p><p>Moves the RAW, the JPEG and any copies in this shoot to the laptop’s Trash.${CFG.cloud?` ${esc(CFG.cloud)} removes them at the next sync.`:''}</p><button data-a="del">Move ${n('x')} to the Trash</button><div id="dres" role="status"></div></section>`:''}
-<section><h2>Dates</h2><p>If a camera’s clock was wrong, fix it here before dividing. Only the JPEGs and videos for iCloud get the new date.</p>
-${Object.entries(B.shift).map(([c,s])=>`<div style="margin:10px 0"><b>${esc(c)}</b>: first photo says ${nice(s.first)}${s.hours?`, iCloud will say ${nice(shift(s.first,s.hours))}`:''}.${s.how=='guess'?' That is a guess from the folder’s date.':''}<div class="row"><label>Add <input type="number" data-d value="${Math.trunc(s.hours/24)}"> days</label><label><input type="number" data-h step="any" value="${+(s.hours%24).toFixed(2)}"> hours</label><button data-a="shift" data-c="${esc(c)}">Save</button></div></div>`).join('')}</section><button data-a="x">Close</button>`;if(!D.open)D.showModal();if(n('f'))picker()}
+<div id="dv"></div><div id="res" role="status"></div></section>
+${n('x')?`<section><h2>Delete</h2><p>${plural(n('x'),'bad photo')} marked: ${names(B.items.filter(x=>x.x).map(x=>x.file))}.</p><p>Moves the RAW, the JPEG and any copies in this shoot to the laptop’s Trash.${CFG.cloud?` ${esc(CFG.cloud)} removes them too. With many photos it syncs in between, so it can take a few minutes.`:''}</p><button data-a="del">Move ${n('x')} to the Trash</button></section>`:''}<div id="dres" role="status"></div>
+<section><h2>Dates</h2><p>If a camera’s clock was wrong, set when its first photo was really taken. The camera’s other photos move along with it. Only the JPEGs and videos for iCloud get the new date.</p>
+${Object.entries(B.shift).map(([c,s])=>{const v=real(s);return`<div class="when">${s.id?`<img src="/thumb/${s.id}" alt="First photo from ${esc(c)}">`:''}<div><b>${esc(c)}</b><br>The camera says ${nice(s.first)}.${s.how=='guess'?' The date below is a guess from the folder’s name.':''}<div class="row"><input type="date" aria-label="Real date" value="${v.slice(0,10)}"><input type="time" aria-label="Real time" value="${v.slice(11,16)}"><button data-a="shift" data-c="${esc(c)}">Save</button>${s.hours?`<button data-a="noshift" data-c="${esc(c)}">Use the camera’s date</button>`:''}</div></div></div>`}).join('')}</section><button data-a="x">Close</button>`;if(!D.open)D.showModal();workNow();split()}
+async function split(){const name=B.name,any=B.items.some(x=>x.f||x.i);let r;try{r=await api('divided?name='+encodeURIComponent(name))}catch(e){return say(e.message)}const el=$('dv');if(!el||B?.name!=name)return;
+ const what=[r.add&&plural(r.add,'file')+' to copy',r.old&&plural(r.old,'copy').replace('copys','copies')+' you no longer picked to move to the Trash'].filter(Boolean).join(' and ');
+ el.innerHTML=!r.have?any?'<button data-a="divide" class="go">Divide into folders</button>':'<p class="dim">Choose some photos first.</p>':what?`<p><b>Already divided, but something changed since:</b> ${what}.</p><button data-a="divide" class="go">Update divided photos</button>`:'<p class="good"><b>✓ Already divided and up to date.</b></p>';workNow()}
+function editor(){if(!B.items.some(x=>x.f&&x.kind!='video'))return say('Mark some photos as Favorite first.');
+ D.innerHTML='<h2>Edit favorites</h2><p id="eh">Opens the RAW files of your favorites in darktable.</p><div id="pick"></div><div class="row"><button data-a="edit" class="go">Open in darktable</button><button data-a="none" hidden>Untick all</button><button data-a="x">Close</button></div>';if(!D.open)D.showModal();picker()}
 async function picker(){const name=B.name,p=$('pick');let r;try{r=await api('exported?name='+encodeURIComponent(name))}catch(e){return}   // an app started before this existed opens them all
  if(!p.isConnected)return;const made=new Set(r.ids);$('eh').innerHTML=`Opens the RAW files of the ticked photos in darktable. When you export, they go to <b>Edited/${esc(name)}</b>.`;
  p.innerHTML=B.items.filter(x=>x.f&&x.kind!='video').map(x=>`<label><img src="/thumb/${x.id}" alt="" loading="lazy"><input type="checkbox" value="${x.id}" aria-label="${esc(x.file)}"${made.has(x.id)?'':' checked'}>${esc(x.file)}${made.has(x.id)?'<br><span class="live">Already in Edited</span>':''}</label>`).join('');p.dataset.on=1;ticks()}
 const ticked=()=>[...$('pick').querySelectorAll(':checked')].map(x=>x.value);
 function ticks(){const k=ticked().length,e=D.querySelector('[data-a=edit]'),u=D.querySelector('[data-a=none]');e.disabled=!k;e.textContent=k?`Open ${k} in darktable`:'Open in darktable';u.hidden=false;u.textContent=k?'Untick all':'Tick all'}
 D.addEventListener('change',e=>{if(e.target.closest('#pick'))ticks()});
-const shift=(s,h)=>+new Date(s)+h*36e5;
+const wall=s=>Date.parse(s.slice(0,16)+'Z'),real=s=>new Date(wall(s.first)+Math.round(s.hours*60)*6e4).toISOString();
+// Divide and Delete run in the background: a bar in Finish, or in the corner when Finish is closed
+let W={state:'idle'},wkt;
+function workHtml(w){const bin=w.what=='delete',r=w.result||{},c=esc(CFG.cloud||'the sync');
+ if(w.state=='running')return`<p>${w.step=='syncing'?`<b>${w.done} of ${plural(w.total,bin?'photo':'file')} done.</b> Waiting for ${c} to catch up, then the rest go by themselves. You can close this and keep sorting.`:!w.total?'Getting ready…':bin?`Moving to the Trash: ${w.done} of ${plural(w.total,'photo')}`:w.step=='tidying'?'Moving copies you no longer picked to the Trash…':`Copying: ${w.done} of ${plural(w.total,'file')}`}</p><progress max="${w.total||1}" value="${w.done}" aria-label="Progress"></progress>${bin?'<button data-w="stop">Stop</button>':''}`;
+ if(w.error)return`<p><b>That didn’t work.</b> ${esc(w.error)}</p>`;
+ if(bin)return`<p><b>${plural(r.gone,'photo')} moved to the Trash</b> (${plural(r.files,'file')}).</p>${r.left?`<p>${plural(r.left,'photo')} still marked. ${r.why=='stopped'?'You stopped it. Press the button again to carry on.':r.why=='sync'?`${c} couldn’t sync, so the app stopped there to keep your photos safe. Check the internet and press the button again.`:`They can go after the next sync, because it stops if too many files disappear at once. Press the button again then.`}</p>`:''}${r.failed.length?`<p>Not moved: ${esc(r.failed.join(', '))}.</p>`:''}`;
+ return`<p><b>${plural(r.done,'file')} copied${r.skipped?`, ${r.skipped} already there`:''}${r.out?`, ${plural(r.out,'old copy').replace('copys','copies')} moved to the Trash`:''}.</b></p>${r.failed.length?`<p>Not copied: ${esc(r.failed.join(', '))}.</p>`:''}${r.stale.length?`<p>No longer picked, but left alone because you edited or changed them, or the sync has to catch up first: ${esc(r.stale.join(', '))}.</p>`:''}<p>For iCloud, open iCloud Photos, press its upload button and choose the files in <b>iCloud/JPEG</b>.</p><div class="row"><button data-w="folder">Show the folder</button><a href="https://www.icloud.com/photos" target="_blank" rel="noopener">Open iCloud Photos</a></div>`}
+function workNow(){const on=W.state=='running',here=D.open&&B&&!B.edited&&B.name==W.name&&$(W.what=='delete'?'dres':'res'),wb=$('wb');
+ if(D.open)D.querySelectorAll('[data-a=divide],[data-a=del]').forEach(b=>b.disabled=on);
+ wb.hidden=!!here||W.state=='idle'||!!W.seen;const el=here||wb;if(here&&W.seen)here.innerHTML='';else if(!wb.hidden||here){here&&(W.shown=!on);const h=workHtml(W)+(here||on?'':'<button data-w="ok">Close</button>'),p=el.querySelector('progress');
+  if(p&&on&&el.dataset.s==W.step+W.total){p.value=W.done;const t=document.createElement('div');t.innerHTML=h;el.querySelector('p').innerHTML=t.querySelector('p').innerHTML}else{el.innerHTML=h;el.dataset.s=on?W.step+W.total:''}}}
+async function watchWork(){clearTimeout(wkt);const was=W.state;try{W=await api('work')}catch(e){return}
+ if(W.state=='running')wkt=setTimeout(watchWork,400);else if(was=='running'&&W.what=='delete'&&B?.name==W.name){if($('v').open)stale=true;else await reload()}
+ else if(was!='running')W.seen=true;else if($('dv'))split();workNow()}
+let stale=false;
+async function reload(){stale=false;const n=B.name,y=scrollY,b=await api('batch?name='+encodeURIComponent(n));if(B?.name!=n)return;setB(b);draw();scrollTo(0,y);similar(n);if(D.open&&$('fr'))finish()}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-w]')?.dataset.w;if(a=='stop')api('work/stop',{});if(a=='folder')api('open',{name:W.name}).catch(e=>say(e.message));if(a=='ok'){W.seen=true;workNow()}});
+D.addEventListener('close',()=>{if(W.shown)W.seen=true;workNow()});setTimeout(watchWork,800);
+$('edt').onclick=()=>editor();
 $('fin').onclick=()=>B.edited?site():finish();
 function site(msg=''){const c=B.items.filter(x=>x.w),d=B.items.filter(x=>x.d),any=c.length+d.length,wait=B.waiting||B.dropped||B.unsent;
  D.innerHTML=`<h2>Update website</h2><section><p><b>1. Prepare.</b> ${any?'Changes the website on this laptop only:':'Nothing chosen to add or remove.'}</p>${any?`<ul>${c.map(x=>`<li>Add ${esc(x.file)} to ${esc(x.to.split('/').slice(0,2).join('/'))}${x.other?', replacing the version there':''}</li>`).join('')}${d.map(x=>`<li>Remove ${esc(x.file)} from the website and from Favorites${x.group=='Only in Favorites'?'. It isn’t in Edited, so the app keeps a copy':''}</li>`).join('')}</ul><button data-a="prepare" class="go">Prepare</button>`:''}</section>
@@ -256,13 +280,11 @@ D.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.
  if(a=='rest'){D.close();bulk(B.items.filter(x=>!done(x)),x=>{x.n=true});draw();scrollTo(0,0)}
  if(a=='edit'){const r=await api('edit',{name,...($('pick').dataset.on?{ids:ticked()}:{})});say(`Opening ${plural(r.n,'photo')} in darktable. It can take a moment.`+(r.open?' It was already open, so check the export folder there before you export.':'')+(r.jpg?` ${r.jpg} only ${r.jpg==1?'has':'have'} a JPG.`:''),9000)}
  if(a=='none'){const on=!ticked().length;$('pick').querySelectorAll('input').forEach(x=>x.checked=on);ticks()}
- if(a=='shift'){const w=b.parentNode;const h=(+w.querySelector('[data-d]').value||0)*24+(+w.querySelector('[data-h]').value||0);setB(await api('shift',{name,cam:b.dataset.c,hours:h}));draw();finish()}
- if(a=='divide'){b.disabled=true;$('res').textContent='Copying. This can take a minute…';let r;try{r=await api('divide',{name})}catch(e){$('res').textContent='';throw e}b.disabled=false;
-  $('res').innerHTML=`<p><b>${plural(r.done,'file')} copied${r.skipped?`, ${r.skipped} already there`:''}.</b></p>${r.failed.length?`<p>Not copied: ${esc(r.failed.join(', '))}.</p>`:''}${r.stale.length?`<p>Still there from before, but no longer picked: ${esc(r.stale.join(', '))}. Delete them yourself if you don’t want them.</p>`:''}<p>For iCloud, open iCloud Photos, press its upload button and choose the files in <b>iCloud/JPEG</b>.</p><div class="row"><button data-a="folder">Show the folder</button><a href="https://www.icloud.com/photos" target="_blank" rel="noopener">Open iCloud Photos</a></div>`}
+ if(a=='shift'||a=='noshift'){const [d,t]=[...b.parentNode.querySelectorAll('input')].map(x=>x.value),to=Date.parse(d+'T'+t+'Z');if(a=='shift'&&isNaN(to))throw Error('Fill in the date and the time first.');
+  const y=D.scrollTop;setB(await api('shift',{name,cam:b.dataset.c,hours:a=='shift'?(to-wall(B.shift[b.dataset.c].first))/36e5:0}));draw();finish();D.scrollTop=y;similar(name);say(a=='shift'?'Saved. iCloud copies get the new date when you divide.':'Back to the camera’s date.')}
+ if(a=='divide'||a=='del'){b.disabled=true;W=await api(a=='del'?'delete':'divide',{name});if(!W.state){W={state:'idle'};return say('Done. Close Photo sorter and open it again to get the update.',9000)}workNow();watchWork()}
  if(a=='prepare'||a=='publish'||a=='unprepare'){D.querySelectorAll('button').forEach(b=>b.disabled=true);$('res').textContent=a=='publish'?'Publishing…':'Working…';
   try{setB(await api('site/'+(a=='unprepare'?'undo':a),{}));draw();site(a=='publish'?'<b>Published.</b> The change shows on '+esc(CFG.address||'your website')+' in about a minute.':a=='prepare'?'<b>Ready.</b> Have a look, then publish.':'Taken back. Your choices are still marked.')}catch(e){setB(await api('edited'));draw();site();throw e}}
- if(a=='del'){b.disabled=true;$('dres').textContent='Moving to the Trash…';let r;try{r=await api('delete',{name})}catch(e){$('dres').textContent='';throw e}setB(r.view);draw();finish();similar(name);
-  const el=$('dres')||D.appendChild(document.createElement('div'));el.innerHTML=`<p><b>${plural(r.gone,'photo')} moved to the Trash</b> (${plural(r.files,'file')}).</p>${r.later?`<p>${plural(r.later,'photo')} can go after the next sync. ${esc(CFG.cloud||'The')} sync stops if too many files disappear at once. They stay marked, so press the button again then.</p>`:''}${r.failed.length?`<p>Not moved: ${esc(r.failed.join(', '))}.</p>`:''}`}
  if(a=='folder')await api('open',{name});
 }catch(err){b.disabled=false;say(err.message,9000)}};
 setInterval(()=>api('ping',{}).catch(()=>{}),60000);

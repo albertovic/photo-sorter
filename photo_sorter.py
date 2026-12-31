@@ -217,7 +217,8 @@ def shifts(name, lst):
             how = 'guess'
         if cam in saved:
             hours, how = saved[cam], 'saved'
-        res[cam] = dict(hours=hours, how=how, first=dts[0].isoformat(), last=dts[-1].isoformat(), n=len(dts))
+        res[cam] = dict(hours=hours, how=how, first=dts[0].isoformat(), last=dts[-1].isoformat(), n=len(dts),
+                        id=min((i for i in lst if i['cam'] == cam), key=lambda i: datetime.fromisoformat(i['dt']))['id'])
     return res
 
 
@@ -603,6 +604,29 @@ def plan(b):
     return res
 
 
+def divided(name):
+    """What pressing Divide would do now: files to add or change, and our own copies that are no longer picked."""
+    b, mine, root = scan(name), load('divided.json', {}).get(name, {}), f'{LIB}/{name}'
+    todo, add = plan(b), 0
+    for i, src, t, h in todo:
+        old = mine.get(os.path.relpath(t, root))
+        add += not os.path.exists(t) or bool(old and old[:2] != [i['id'], h] and os.path.getsize(t) == old[2])
+    have = any(os.path.exists(f'{root}/{r}') for r in mine) or any(os.path.exists(t) for _, _, t, _ in todo)
+    return dict(have=have, add=add, old=len(unpicked(b, mine, todo)[0]))
+
+
+def unpicked(b, mine, todo):
+    """Copies from an earlier Divide that are not picked any more: (can go, better left alone)."""
+    root, wanted, go, leave = f"{LIB}/{b['name']}", {t for _, _, t, _ in todo}, [], []
+    kept = {i['id'] for i in b['items']}                      # the original is still in the shoot
+    for rel, (k, h, size) in mine.items():
+        p = f'{root}/{rel}'
+        if p not in wanted and os.path.exists(p):
+            touched = os.path.getsize(p) != size or os.path.exists(p + '.xmp')
+            (leave if touched or k not in kept else go).append(rel)
+    return go, leave
+
+
 divide_lock = threading.Lock()
 
 
@@ -615,7 +639,9 @@ def divide(name):
         need = sum(os.path.getsize(src or i['path']) for i, src, t, h in todo if not os.path.exists(t))
         if need > shutil.disk_usage(LIB).free - 5e9:
             raise RuntimeError('There is not enough free space on the laptop for the copies.')
-        for i, src, target, h in todo:
+        work.update(step='copying', total=len(todo))
+        for k, (i, src, target, h) in enumerate(todo):
+            work['done'] = k
             rel = os.path.relpath(target, root)
             old = mine.get(rel)
             if os.path.exists(target):
@@ -656,12 +682,31 @@ def divide(name):
                     os.remove(tmp)
         if any(t.startswith(f'{root}/Favorites/') for _, _, t, _ in todo):
             edited_folder(name)
-        wanted = {os.path.relpath(t, root) for _, _, t, _ in todo}
-        stale = [r for r in mine if r not in wanted and os.path.exists(f'{root}/{r}')]
-        return dict(done=done, skipped=skipped, failed=failed, stale=stale, folder=root,
+        old, stale = unpicked(b, mine, todo)
+        out = 0
+        while old and not work_stop.is_set():                 # to the Trash, within what the sync accepts
+            part = old[:max(0, delete_room())]
+            if not part:
+                work['step'] = 'syncing'
+                if not SYNC_CMD or not sync_now():
+                    break
+                continue
+            work['step'] = 'tidying'
+            subprocess.run(['gio', 'trash', '--', *[f'{root}/{r}' for r in part]], capture_output=True)
+            went = [r for r in part if not os.path.exists(f'{root}/{r}')]
+            for r in went:
+                mine.pop(r)
+            out += len(went)
+            save(f'{DATA}/divided.json', log)
+            save(f'{DATA}/trash.json', load('trash.json', [])[-500:] + [dict(
+                at=datetime.now().isoformat(' ', 'seconds'), n=len(went), files=[f'{name}/{r}' for r in went])])
+            old = old[len(part):]
+            stale += [r for r in part if r not in went]
+        return dict(done=done, skipped=skipped, failed=failed, stale=stale + old, out=out, folder=root,
                     jpeg=f'{root}/iCloud/JPEG')
 
 
+SYNC_CMD = env('PS_SYNC', os.path.expanduser(CONFIG.get('sync_command', '')))
 SYNC_LOG = env('PS_SYNCLOG', os.path.expanduser(CONFIG.get('sync_log', '')))
 
 
@@ -716,34 +761,100 @@ def files_of(b, marked):
     return res
 
 
+work = {'state': 'idle'}            # the Divide or Delete that is running, for the progress bar
+work_stop = threading.Event()
+
+
+def start_work(what, name):
+    with lock:
+        if work['state'] == 'running':
+            raise RuntimeError('Something else is still running. Wait until it is done.')
+        if name not in folders():
+            raise RuntimeError('That folder is not there any more.')
+        work_stop.clear()
+        work.clear()
+        work.update(state='running', what=what, name=name, step='', done=0, total=0, result=None, error=None)
+
+    def run():
+        try:
+            work['result'] = {'divide': divide, 'delete': delete_marked}[what](name)
+        except Exception as e:
+            print(what, repr(e), file=sys.stderr)
+            work['error'] = str(e)
+        work['state'] = 'done'
+    threading.Thread(target=run, daemon=True).start()
+    return work
+
+
+def sync_now():
+    """Run the sync, so its count of vanished files starts again. True once it has caught up with what was deleted."""
+    room = delete_room()
+    time.sleep(1.1)                                           # the log only has whole seconds
+    while not work_stop.is_set():
+        p = subprocess.Popen([SYNC_CMD], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while p.poll() is None:
+            if work_stop.wait(0.3):
+                return False                                  # the sync itself carries on
+        if p.returncode:
+            return False
+        if delete_room() > room:
+            return True
+        work_stop.wait(10)                                    # the hourly sync was already running: wait for it
+    return False
+
+
 def delete_marked(name):
+    """Everything marked now goes to the Trash, in parts small enough for the sync, with a sync in between."""
     with divide_lock:
         b = scan(name)
-        marked = [i for i in b['items'] if choices.get(i['id'], {}).get('x')]
-        room, gone, n, failed, later = delete_room(), 0, 0, [], 0
-        for i_id, l in files_of(b, marked).items():
-            l = sorted(p for p in l if os.path.isfile(p))
-            if len(l) > room:
-                later += 1
-                continue
-            binned = load('deleted.json', [])                 # so the card import does not bring them back
-            binned += [[os.path.getsize(p), quick(p).hex(), os.path.basename(p)] for p in l if not p.endswith('.xmp')]
-            save(f'{DATA}/deleted.json', binned)
-            r = subprocess.run(['gio', 'trash', '--', *l], capture_output=True, text=True)
-            left = [p for p in l if os.path.exists(p)]
-            n += len(l) - len(left)
-            room -= len(l) - len(left)
-            save(f'{DATA}/trash.json', load('trash.json', [])[-500:] + [dict(
-                at=datetime.now().isoformat(' ', 'seconds'), n=len(l) - len(left), files=[os.path.relpath(p, LIB) for p in l if p not in left])])
-            if left:
-                print('trash', r.stderr, file=sys.stderr)
-                failed += [os.path.basename(p) for p in left]
-                continue
-            gone += 1
-            with lock:
-                choices.pop(i_id, None)
-                save(f'{DATA}/choices.json', choices)
-        return dict(gone=gone, files=n, failed=failed, later=later, view=view(scan(name)))
+        ids = {i['id'] for i in b['items'] if choices.get(i['id'], {}).get('x')}
+        gone, n, failed, bad, why, stuck = [], 0, [], set(), '', 0
+        while not work_stop.is_set():
+            marked = [i for i in b['items'] if i['id'] in ids - bad and choices.get(i['id'], {}).get('x')]
+            work.update(step='deleting', done=len(gone), total=len(gone) + len(bad) + len(marked))
+            room, later, before = delete_room(), 0, len(gone)
+            for i_id, l in files_of(b, marked).items():
+                if work_stop.is_set():
+                    break
+                if not choices.get(i_id, {}).get('x'):        # changed his mind while this was running
+                    continue
+                l = sorted(p for p in l if os.path.isfile(p))
+                if len(l) > room:
+                    later += 1
+                    continue
+                binned = load('deleted.json', [])             # so the card import does not bring them back
+                binned += [[os.path.getsize(p), quick(p).hex(), os.path.basename(p)] for p in l if not p.endswith('.xmp')]
+                save(f'{DATA}/deleted.json', binned)
+                r = subprocess.run(['gio', 'trash', '--', *l], capture_output=True, text=True)
+                left = [p for p in l if os.path.exists(p)]
+                n += len(l) - len(left)
+                room -= len(l) - len(left)
+                save(f'{DATA}/trash.json', load('trash.json', [])[-500:] + [dict(
+                    at=datetime.now().isoformat(' ', 'seconds'), n=len(l) - len(left), files=[os.path.relpath(p, LIB) for p in l if p not in left])])
+                if left:
+                    print('trash', r.stderr, file=sys.stderr)
+                    failed += [os.path.basename(p) for p in left]
+                    bad.add(i_id)
+                    continue
+                gone.append(i_id)
+                work['done'] = len(gone)
+                with lock:
+                    choices.pop(i_id, None)
+                    save(f'{DATA}/choices.json', choices)
+            if not later or work_stop.is_set():
+                break
+            stuck = 0 if len(gone) > before else stuck + 1
+            if not SYNC_CMD or stuck > 1:
+                why = 'wait'
+                break
+            work['step'] = 'syncing'
+            if not sync_now():
+                why = 'sync'
+                break
+            b = scan(name)
+        b = scan(name)
+        left = sum(i['id'] in ids and bool(choices.get(i['id'], {}).get('x')) for i in b['items']) - len(bad)
+        return dict(gone=len(gone), files=n, failed=failed, left=left, why='stopped' if work_stop.is_set() else why)
 
 
 def darktable():
@@ -1194,6 +1305,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(dict(stacks=stacks(q['name'])))
             if u.path == '/api/exported':
                 return self.send(dict(ids=exported(q['name'])))
+            if u.path == '/api/divided':
+                return self.send(divided(q['name']))
+            if u.path == '/api/work':
+                return self.send(work)
             if u.path == '/api/cards':
                 return self.send(dict(cards=cards(), job=job))
             if u.path == '/api/card':
@@ -1314,14 +1429,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ('/api/site/prepare', '/api/site/undo', '/api/site/publish'):
             return {'prepare': site_prepare, 'undo': site_undo, 'publish': site_publish}[self.path[10:]]()
         if self.path == '/api/divide':
-            return divide(d['name'])
+            return start_work('divide', d['name'])
         if self.path == '/api/card/import':
             return start_import(d)
         if self.path == '/api/card/stop':
             job_stop.set()
             return {}
         if self.path == '/api/delete':
-            return delete_marked(d['name'])
+            return start_work('delete', d['name'])
+        if self.path == '/api/work/stop':
+            work_stop.set()
+            return {}
         if self.path == '/api/ping':
             return {}
         if self.path == '/api/edit':
@@ -1398,6 +1516,7 @@ def window(url, done):
         win.set_default_size(1280, 860)
         win.set_icon_from_file(f'{HERE}/icon.png')
         view = WebKit2.WebView()
+        view.get_context().set_preferred_languages(['en-GB'])   # day/month/year and 24 hours in the date fields
         view.connect('decide-policy', policy)
         view.connect('context-menu', lambda *a: True)
         view.connect('notify::title', lambda v, _: win.set_title(v.get_title() or 'Photo sorter'))
@@ -1432,8 +1551,9 @@ def main():
         return
     if srv:
         threading.Thread(target=srv.serve_forever, daemon=True).start()
-    # closing the window lets a running Divide or website step finish first; an import stops after the current file
-    window(url, lambda: (job_stop.set(), divide_lock.acquire(), site_lock.acquire(), card_lock.acquire()))
+    # closing the window lets a running Divide or website step finish first; an import stops after the current file, a
+    # Delete after the current photo
+    window(url, lambda: (job_stop.set(), work_stop.set(), divide_lock.acquire(), site_lock.acquire(), card_lock.acquire()))
 
 
 if __name__ == '__main__':

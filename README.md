@@ -47,15 +47,25 @@ Near-identical shots are grouped, with the sharpest on top. Use `Ctrl` with the 
 - **Divide into folders** copies your picks into new folders inside the shoot. The originals stay where they are.
   - `Favorites`: RAW and JPEG together
   - `iCloud/JPEG`, `iCloud/RAW` and `iCloud/Videos`: upload the `JPEG` folder to iCloud Photos yourself
-- **Edit** shows your favorites with a tick on each. Untick the ones you don't want and open the rest in darktable. The app
-  makes a folder in `Edited` with the shoot's name and sets darktable to export there. Photos you already exported are marked
-  *Already in Edited* and start unticked. If darktable was already open, it keeps the export folder it had.
+  - If the shoot is already divided, it says so. When your picks changed, **Update divided photos** copies the new ones and
+    moves the copies you no longer picked to the Trash, except ones you edited.
 - **Move to the Trash** removes the photos marked Delete: RAW, JPEG and any copies in that shoot.
-- **Dates** corrects a camera whose clock was wrong. The new date goes on the iCloud copies, not the originals.
+- **Dates** corrects a camera whose clock was wrong: set when its first photo was really taken and the rest move along. The new
+  date goes on the iCloud copies, not the originals.
+
+Divide and Move to the Trash show a progress bar. You can close Finish and keep sorting while they run.
 
 ![The Finish window](docs/finish.jpg)
 
-### 5. Put finished photos on your website
+### 5. Edit
+
+**Edit**, next to Finish, shows your favorites with a tick on each. Untick the ones you don't want and open the rest in
+darktable. The app makes a folder in `Edited` with the shoot's name and sets darktable to export there. Photos you already exported
+are marked *Already in Edited* and start unticked. If darktable was already open, it keeps the export folder it had.
+
+![Choosing which favorites to edit](docs/edit.jpg)
+
+### 6. Put finished photos on your website
 
 **Edited** shows your finished photos and which ones are already online. Choose what to add or remove and press
 **Update website**. **Prepare** changes the site on your laptop so you can look first, and **Publish online** makes it live.
@@ -85,6 +95,7 @@ it is optional, and the file is never uploaded.
 | `address` | Your website's address, shown after publishing |
 | `cloud` | The service that syncs your photos, such as OneDrive. Only used in messages. |
 | `sync_log` | Log of an hourly sync script that stops if over 3% of files vanish. Delete then stays under that limit. |
+| `sync_command` | That sync script. A big Delete then goes in parts, with a sync in between, instead of stopping at the limit. |
 
 ## Where things are
 

@@ -2,5 +2,6 @@
   "root": "~/Photography",
   "address": "example.com",
   "cloud": "",
-  "sync_log": ""
+  "sync_log": "",
+  "sync_command": ""
 }
