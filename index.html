@@ -22,7 +22,7 @@ button[data-t=i][aria-pressed=true]{background:var(--cl);border-color:var(--cl);
 .fold b{display:block;margin-top:8px}
 .bar{height:5px;background:var(--bg);margin-top:8px}.bar i{display:block;height:100%;background:var(--on)}
 #top{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--dim)}
-#grid .g{display:flex;flex-wrap:wrap;gap:12px}#grid .g::after{content:"";flex:1000 0 0}
+.g{display:flex;flex-wrap:wrap;gap:12px}.g::after{content:"";flex:1000 0 0}
 figure{margin:0;background:var(--card);padding:8px;flex:var(--r) 1 calc(var(--r)*250px);max-width:calc(var(--r)*400px);min-width:205px;content-visibility:auto;contain-intrinsic-size:auto 330px}
 figure .v{display:block;position:relative;width:100%;padding:0;border:0;border-radius:0;aspect-ratio:var(--r);background:var(--bg);cursor:zoom-in}
 figure .v img{width:100%;height:100%;object-fit:contain;display:block}
@@ -62,16 +62,24 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--on);flex:none}inp
 progress{width:100%;height:14px;accent-color:var(--on)}.good{color:light-dark(#22703c,#7fd09a)}
 button[data-t=x][aria-pressed=true]{background:#b3261e;border-color:#b3261e;color:#fff}#v button[data-t=x][aria-pressed=true]{background:#e5534b;border-color:#e5534b;color:#fff}figure.x .v{outline:3px solid #b3261e}figure.x .v img{opacity:.3}#strip .x,#sim .x{opacity:.35;border-bottom-color:#e5534b}
 kbd{font:600 12px system-ui;border:1px solid currentColor;border-radius:3px;padding:0 5px;opacity:.75}
-#pick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#pick label{position:relative;cursor:pointer;font-size:13px;color:var(--dim)}#pick img{display:block;height:96px}#pick input{position:absolute;left:5px;top:5px}#pick label:not(:has(:checked)) img{opacity:.35}
+.pk{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.pk label{position:relative;cursor:pointer;font-size:13px;color:var(--dim)}.pk img{display:block;height:96px}.pk input{position:absolute;left:5px;top:5px}.pk label:not(:has(:checked)) img{opacity:.35}
+.shot{position:relative}.set{position:absolute;left:12px;top:12px;background:#000a;color:#fff;padding:8px 12px;border-radius:4px;font-size:15px;line-height:1.5;max-width:180px;pointer-events:none}.set:empty{display:none}.set b{display:block;font-weight:600}.set small{display:block;color:#ccc;font-size:12px;line-height:1.35;margin-top:4px}
+@media(min-width:900px){#stage:not(.two) .z:not(.big)>*{box-sizing:border-box;padding:0 172px}.set{background:none;width:148px;padding:4px 0}}
+#stage.two .set{width:auto;position:static;max-width:none;background:none;padding:2px 8px 0;text-align:center;font-size:14px}#stage.two .set b{display:inline;margin:0 5px}#stage.two .set small{display:inline}
+#stage.two .shot{grid-template-rows:minmax(0,1fr) auto auto}
+.wp .v{cursor:grab;touch-action:none;user-select:none}.wp.drag{opacity:.3}#ghost{position:fixed;z-index:20;pointer-events:none;box-shadow:0 6px 24px #0008;height:150px}.wp input{width:100%;margin-top:6px;font-size:14px;box-sizing:border-box}.wp .r{align-items:center}.wp .r button{flex:0 0 44px;font-size:18px}
+#wf{width:100%;height:calc(100dvh - 210px);min-height:420px;border:1px solid var(--dim);background:#fff;display:block;margin:14px auto}#wf.phone{width:390px}
 #wb{position:fixed;left:16px;bottom:0;z-index:8;width:min(460px,92vw);border:1px solid var(--dim)}.when{display:flex;gap:12px;margin:12px 0}.when img{height:96px;max-width:40%;object-fit:contain;flex:none}.when .row{margin-top:8px}input[type=time]{font:inherit;min-height:44px;padding:0 10px;border:1.5px solid var(--dim);border-radius:4px;background:var(--card);color:inherit}
 .live{color:light-dark(#22703c,#7fd09a);font-weight:600}
 </style></head><body>
-<nav><button data-go="">Shoots</button><button data-go="edited">Edited</button><button data-go="import" id="ni">Import</button></nav>
+<nav><button data-go="">Shoots</button><button data-go="toedit">To edit</button><button data-go="edited">Edited</button><button data-go="web">Website</button><button data-go="import" id="ni">Import</button></nav>
 <main id="home"><h1>Photo sorter</h1>
 <p class="dim">Pick a shoot. New folders in <span data-root-name></span>/Photos show up here by themselves.</p><div id="cont" class="panel" hidden></div><div id="folders"></div></main>
 <main id="card" hidden><h1>Import from card</h1><p class="dim">Copies new photos from your camera card into <span data-root-name></span>/Photos and compares every copy with the card. Nothing on the card is changed or deleted.</p><div id="cb"></div></main>
+<main id="tedit" hidden><h1>To edit</h1><p class="dim">Your favorites from every shoot that don’t have a finished version in Edited yet.</p><div id="tb"></div></main>
+<main id="web" hidden><h1>Website</h1><p class="dim">Drag photos to change their order inside a section, and write captions under them. It’s saved on this laptop as you go. Nothing changes online until you press Publish.</p><div id="ws" class="panel" hidden></div><div class="row"><button data-m="arrange" aria-pressed="true">Arrange</button><button data-m="desk" aria-pressed="false">Preview</button><button data-m="phone" aria-pressed="false">Preview on a phone</button></div><div id="wg"></div><iframe id="wf" title="Preview of the website" hidden></iframe></main>
 <main id="batch" hidden><div class="row"><button id="back">All shoots</button></div>
-<h1 id="title" style="margin-top:14px"></h1><p id="count" class="dim"></p><div id="sug" class="panel" hidden></div>
+<h1 id="title" style="margin-top:14px"></h1><p id="count" class="dim"></p><div id="seg" class="row" hidden></div><div id="sug" class="panel" hidden></div>
 <div id="top" class="row"><span id="filters" class="row"></span><button id="grp" aria-pressed="true">Group similar</button><span class="row" style="margin-left:auto;flex-wrap:nowrap"><button id="start" class="go">One by one</button><button id="edt">Edit</button><button id="fin">Finish</button></span></div>
 <div id="grid"></div></main>
 <dialog id="v" aria-label="Photo viewer"><div id="stage"></div><div id="sim"></div><div class="row" id="vb"><button id="pv">Previous</button><span id="pos"></span><button id="nx">Next</button><button id="cmp" aria-pressed="false">Compare with next</button><button id="cl">Close</button></div><div id="strip"></div></dialog>
@@ -84,12 +92,13 @@ let B=null,by={},filter='all',grouped=true,stackOf={},cur=0,list=[],cmp=false,un
 const M=$('msg'),say=(t,ms=5000)=>{(document.querySelector('dialog[open]')||document.body).append(M);M.textContent=t;clearTimeout(tm);if(ms)tm=setTimeout(()=>M.textContent='',ms)};
 const api=async(p,d)=>{let r;try{r=await fetch('/api/'+p,d&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})}
 catch(e){throw Error('Photo sorter has closed. Open it again from your apps.')}
-if(r.status==401){location.reload();throw Error('Code needed')}const j=await r.json();if(!r.ok)throw Error(j.error||'Something went wrong');return j};
+if(r.status==401){location.reload();throw Error('Code needed')}const j=await r.json();if(!r.ok)throw Error(j.error=='not found'?'Photo sorter was updated. Close it and open it again to use this.':j.error||'Something went wrong');return j};
 const plural=(n,w)=>`${n} ${w}${n==1?'':'s'}`;
 const nice=s=>{const d=new Date(s);return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
 
 // ---- list of shoots
-async function home(){B=null;$('batch').hidden=$('card').hidden=true;$('home').hidden=false;document.title='Photo sorter';
+const only=id=>['home','card','batch','tedit','web'].forEach(m=>$(m).hidden=m!=id);
+async function home(){B=null;only('home');document.title='Photo sorter';
  let r;try{r=await api('folders')}catch(e){return say(e.message,0)}
  const l=r.folders.find(f=>f.name==r.last&&f.ready&&f.done<f.total);$('cont').hidden=!l;if(l)$('cont').innerHTML=`<div class="row"><span>You were sorting <b>${esc(l.name)}</b>: ${l.done} of ${l.total} done.</span><button class="go" data-n="${esc(l.name)}">Continue where you left off</button></div>`;
  $('folders').innerHTML=r.folders.map(f=>`<button class="fold" data-n="${esc(f.name)}"><span class="c">${(f.covers||[]).map(c=>`<img loading="lazy" alt="" src="/thumb/${c}">`).join('')}</span><b>${esc(f.name)}</b>${f.ready?`<span class="dim">${f.done} of ${f.total} sorted${f.f?`, ${plural(f.f,'favorite')}`:''}${f.i?`, ${f.i} for iCloud`:''}</span><span class="bar" style="display:block"><i style="width:${f.total?100*f.done/f.total:0}%"></i></span>`:'<span class="dim">Reading…</span>'}</button>`).join('')||'<p>No folders found.</p>';
@@ -97,13 +106,13 @@ async function home(){B=null;$('batch').hidden=$('card').hidden=true;$('home').h
 $('folders').onclick=e=>{const f=e.target.closest('.fold');if(f)location.hash=encodeURIComponent(f.dataset.n)};
 let resume=false;$('cont').onclick=e=>{const b=e.target.closest('button');if(b){resume=true;location.hash=encodeURIComponent(b.dataset.n)}};
 $('back').onclick=()=>location.hash='';
-const route=()=>{const h=location.hash.slice(1),ed=h=='edited',im=h=='import';$('v').close();$('d').close();document.querySelectorAll('nav button').forEach(b=>b.dataset.go==(ed||im?h:'')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));im?importer():h?open_(ed?'':decodeURIComponent(h),ed):home()};
+const route=()=>{const h=location.hash.slice(1),ed=h=='edited',own={import:importer,toedit:toEdit,web:webTab}[h];$('v').close();$('d').close();document.querySelectorAll('nav button').forEach(b=>b.dataset.go==(ed||own?h:'')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));own?own():h?open_(ed?'':decodeURIComponent(h),ed):home()};
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){if(location.hash.slice(1)==b.dataset.go)route();else location.hash=b.dataset.go}};
 addEventListener('hashchange',route);
 
 // ---- one shoot
 async function open_(n,ed){say('Opening '+(n||'your edited photos')+'…',0);const at=location.hash;let b;try{b=await api(ed?'edited':'batch?name='+encodeURIComponent(n))}catch(e){return say(e.message,0)}
- if(location.hash!=at)return;say('');setB(b);filter='all';$('home').hidden=$('card').hidden=true;$('batch').hidden=false;$('back').hidden=$('grp').hidden=$('edt').hidden=!!ed;$('fin').textContent=ed?'Update website':'Finish';scrollTo(0,0);draw();if(!ed)similar(n)}
+ if(location.hash!=at)return;say('');setB(b);filter='all';only('batch');$('seg').hidden=!ed;$('back').hidden=$('grp').hidden=$('edt').hidden=!!ed;$('fin').textContent=ed?'Update website':'Finish';scrollTo(0,0);draw();if(!ed)similar(n)}
 function setB(b){const keep=B&&B.name==b.name?B.stacks:null;B=b;by={};b.items.forEach(x=>by[x.id]=x);undo=null;stack(keep)}
 function stack(l){B.stacks=l;stackOf={};(l||[]).forEach(s=>{const m=s.map(k=>by[k]).filter(Boolean);if(m.length>1)m.forEach(x=>stackOf[x.id]=m)})}
 async function similar(n){$('grp').textContent='Looking for similar shots…';try{const r=await api('stacks?name='+encodeURIComponent(n));if(B?.name!=n)return;stack(r.stacks);$('grp').textContent='Group similar';const y=scrollY;if(grouped&&!$('v').open){draw();scrollTo(0,y)}}catch(e){$('grp').textContent='Group similar'}
@@ -125,14 +134,16 @@ function draw(){document.title=B.name;$('title').textContent=B.name;if(B.edited)
  for(const x of shown(B.items.filter(F[filter][1]))){const t=+new Date(x.dt);if(!open||t-last>45*6e4){h+=(open?'</div>':'')+`<h2>${nice(x.dt)}</h2><div class="g">`;open=true}last=t;
  const m=sib(x);h+=`<figure data-k="${x.id}"${m.length>1?' class="st"':''} style="--r:${x.r||1.5}"><button class="v${x.kind=='video'?' play':''}" aria-label="Enlarge ${esc(x.file)}"><img loading="lazy" alt="${esc(x.note||x.file)}" src="/thumb/${x.id}">${m.length>1?`<span class="many">${m.length} similar</span>`:''}</button><figcaption>${esc(x.file)}${m.length>1&&x==m[0]?', sharpest':''}${x.kind=='raw'?' (RAW only)':x.kind=='photo'&&!x.raw?' (JPG only)':''} <span class="sug"></span>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</figcaption>${btns(x)}</figure>`}
  $('grid').innerHTML=h?h+'</div>':'<p style="margin-top:24px">Nothing here.</p>';paint()}
-function drawEdited(){$('count').textContent=`Your finished photos from ${CFG.root}/Edited. Choose the ones to add to or remove from the website, then press Update website.`+(B.other.length?` Only JPEGs can go up, so these aren’t shown: ${B.other.join(', ')}.`:'');
+let insta=false;const its=()=>B.edited?B.items.filter(x=>!!x.insta==insta):B.items;
+$('seg').onclick=e=>{const b=e.target.closest('button');if(b){insta=!!b.dataset.i;filter='all';draw()}};
+function drawEdited(){const n=B.items.filter(x=>x.insta).length;$('seg').hidden=!n;if(!n)insta=false;$('seg').innerHTML=`<button aria-pressed="${!insta}">Photos ${B.items.length-n}</button><button data-i="1" aria-pressed="${insta}">Instagram ${n}</button>`;$('count').textContent=`Your finished photos from ${CFG.root}/Edited. Choose the ones to add to or remove from the website, then press Update website.`+(B.other.length?` Only JPEGs can go up, so these aren’t shown: ${B.other.join(', ')}.`:'');
  $('sug').hidden=!(B.waiting||B.dropped||B.unsent);$('sug').innerHTML='<div class="row"><span>There are changes on this laptop that aren’t online yet.</span><button data-a="site">Continue</button></div>';
- const g={};B.items.filter(FE[filter][1]).forEach(x=>(g[x.group]=g[x.group]||[]).push(x));
+ const g={};its().filter(FE[filter][1]).forEach(x=>{const n=insta&&x.group.replace(/^instagram\/?/i,'')||x.group;(g[n]=g[n]||[]).push(x)});
  $('grid').innerHTML=Object.entries(g).map(([n,l])=>`<h2>${esc(n)}</h2><div class="g">`+l.map(x=>`<figure data-k="${x.id}" style="--r:${x.r||1.5}"><button class="v" aria-label="Enlarge ${esc(x.file)}"><img loading="lazy" alt="${esc(x.file)}" src="/thumb/${x.id}"></button><figcaption>${esc(x.file)}<br>${nice(x.dt)}</figcaption>${btns(x)}</figure>`).join('')+'</div>').join('')||'<p style="margin-top:24px">Nothing here.</p>';paint()}
 const btns=x=>B.edited?`<div class="r" data-k="${x.id}">${x.soon||x.gone?`<span class="live" style="line-height:44px">${x.soon?'Ready':'Removed'}, not online yet</span>`:x.live?`<span class="live" style="line-height:32px;flex:1 0 100%">✓ On the website</span><button data-t="d">Remove from website</button>`:`<button data-t="w">${x.other?'Replace the one on the website':'Website'}</button>`}</div>`:`<div class="r" data-k="${x.id}">${x.kind=='video'?'':'<button data-t="f">Favorite</button>'}<button data-t="i">iCloud</button><button data-t="n">No</button><button data-t="x">Delete</button></div>`;
 $('grid').addEventListener('load',e=>{const f=e.target.closest('figure');if(!f)return;const r=e.target.naturalWidth/e.target.naturalHeight;by[f.dataset.k].r=r;f.style.setProperty('--r',r.toFixed(3))},true);
 $('grid').addEventListener('error',e=>{const f=e.target.closest('figure');if(f)e.target.alt='This one can’t be shown'},true);
-function paint(){const F=Fs(),c=k=>B.items.filter(F[k][1]).length;$('start').textContent=!B.edited&&by[B.at]&&c('todo')?'Continue':'One by one';$('grp').setAttribute('aria-pressed',grouped);
+function paint(){const F=Fs(),c=k=>its().filter(F[k][1]).length;$('start').textContent=!B.edited&&by[B.at]&&c('todo')?'Continue':'One by one';$('grp').setAttribute('aria-pressed',grouped);
  $('filters').innerHTML=Object.keys(F).filter(k=>!['s','x','soon','d'].includes(k)||c(k)).map(k=>`<button data-f="${k}" aria-pressed="${k==filter}">${F[k][0]} ${c(k)}</button>`).join('');
  document.querySelectorAll('.r[data-k]').forEach(r=>{const x=by[r.dataset.k];r.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!x[b.dataset.t]));
   const g=r.closest('figure');if(g&&!B.edited){g.classList.toggle('n',x.n);g.classList.toggle('x',x.x);g.querySelector('.sug').textContent=!done(x)&&(x.sf||x.si)?'Claude suggests '+[x.sf&&'Favorite',x.si&&'iCloud'].filter(Boolean).join(' + '):''}});
@@ -158,17 +169,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-t]'),r=e.t
  const v=e.target.closest('figure .v');if(v)view(v.closest('figure').dataset.k)});
 
 // ---- viewer
-function view(id){list=B.items.filter(Fs()[filter][1]);if(!B.edited)list=shown(list);cur=list.findIndex(x=>x.id==id);if(cur<0&&!B.edited&&by[id]){const m=sib(by[id]);cur=list.findIndex(x=>m.includes(x));if(cur>=0)list[cur]=by[id]}cur=Math.max(0,cur);if(!list.length)return;
+function view(id){list=its().filter(Fs()[filter][1]);if(!B.edited)list=shown(list);cur=list.findIndex(x=>x.id==id);if(cur<0&&!B.edited&&by[id]){const m=sib(by[id]);cur=list.findIndex(x=>m.includes(x));if(cur>=0)list[cur]=by[id]}cur=Math.max(0,cur);if(!list.length)return;
  $('strip').innerHTML=list.map(x=>`<button data-s="${x.id}" aria-label="${esc(x.file)}"><img loading="lazy" alt="" src="/thumb/${x.id}"></button>`).join('');
  if(!$('v').open)$('v').showModal();show()}
-$('start').onclick=()=>{if(B.edited){const x=B.items.find(FE[filter][1]);return x&&view(x.id)}let x=B.items.find(x=>!done(x));const a=B.items.findIndex(x=>x.id==B.at);if(x&&a>=0&&B.items.slice(a).some(x=>!done(x)))x=B.items[a];if(filter!='all'&&filter!='todo')x=B.items.find(F[filter][1]);else{filter='all';draw()}if(!x)return say('Everything here is sorted.');view(x.id)};
+$('start').onclick=()=>{if(B.edited){const x=its().find(FE[filter][1]);return x&&view(x.id)}let x=B.items.find(x=>!done(x));const a=B.items.findIndex(x=>x.id==B.at);if(x&&a>=0&&B.items.slice(a).some(x=>!done(x)))x=B.items[a];if(filter!='all'&&filter!='todo')x=B.items.find(F[filter][1]);else{filter='all';draw()}if(!x)return say('Everything here is sorted.');view(x.id)};
 let at_;const mark=()=>{if(B.edited||!list[cur])return;B.at=list[cur].id;clearTimeout(at_);const d={name:B.name,id:B.at};at_=setTimeout(()=>api('at',d).catch(()=>{}),300)};
 function show(){mark();const m=B.edited?[]:sib(list[cur]),nx=m.length>1?m[(m.indexOf(list[cur])+1)%m.length]:list[cur+1],two=cmp&&nx?[list[cur],nx]:[list[cur]];
  $('sim').innerHTML=m.length>1?`<span>${m.length} similar, sharpest first <kbd>Ctrl</kbd> <kbd>←</kbd> <kbd>→</kbd></span>`+m.map(x=>`<button data-s="${x.id}" aria-label="${esc(x.file)}" aria-current="${x==list[cur]}"><img alt="" src="/thumb/${x.id}"></button>`).join(''):'';$('cmp').textContent=m.length>1?'Compare with similar':'Compare with next';
- $('stage').innerHTML=two.map(x=>`<div class="shot"><div class="z">${x.kind=='video'?`<video controls playsinline poster="/big/${x.id}" src="/play/${x.id}"></video>`:`<img src="/big/${x.id}" alt="${esc(x.note||x.file)}" data-z="${x.id}">`}</div><div><div class="cap">${esc(x.file)}, ${nice(x.dt)}${x.note?'. '+esc(x.note):''}</div>${btns(x)}</div></div>`).join('');
+ $('stage').innerHTML=two.map(x=>`<div class="shot"><div class="z">${x.kind=='video'?`<video controls playsinline poster="/big/${x.id}" src="/play/${x.id}"></video>`:`<img src="/big/${x.id}" alt="${esc(x.note||x.file)}" data-z="${x.id}">`}</div><div><div class="cap">${esc(x.file)}, ${nice(x.dt)}${x.note?'. '+esc(x.note):''}</div>${btns(x)}</div><div class="set" data-x="${x.id}"></div></div>`).join('');$('stage').classList.toggle('two',two.length>1);two.forEach(x=>settings(x.id));for(const n of [cur+1,cur+2])if(list[n])settings(list[n].id);
  $('pos').textContent=`${cur+1} of ${list.length}`;if(!B.edited){const one=$('stage').querySelector('.r');one&&one.querySelectorAll('button').forEach(b=>b.insertAdjacentHTML('beforeend',` <kbd>${{f:1,i:2,n:3,x:4}[b.dataset.t]}</kbd>`))}$('cmp').setAttribute('aria-pressed',cmp);paint();
  document.querySelectorAll('#strip button').forEach((b,i)=>{b.setAttribute('aria-current',i==cur);if(i==cur){const s=$('strip');s.scrollLeft=b.offsetLeft-s.clientWidth/2+b.clientWidth/2}});
  for(const n of [cur+1,cur+2])if(list[n]&&list[n].kind!='video')new Image().src='/big/'+list[n].id}
+const SET={};async function settings(id){try{SET[id]=SET[id]||api('settings?id='+id);const s=await SET[id];document.querySelectorAll(`.set[data-x="${id}"]`).forEach(e=>e.innerHTML=s.main.map(x=>`<b>${esc(x)}</b>`).join('')+(s.lens||s.cam?`<small>${esc([s.lens,s.cam].filter(Boolean).join(', '))}</small>`:''))}catch(e){delete SET[id]}}
 const go=n=>{if(cur+n>=list.length)return say('That was the last one.');if(cur+n>=0){cur+=n;show()}};
 $('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);$('cl').onclick=()=>$('v').close();$('cmp').onclick=()=>{cmp=!cmp;show()};
 $('sim').onclick=e=>{const b=e.target.closest('button');if(b)swap(by[b.dataset.s])};
@@ -192,7 +204,7 @@ let C=null,nofix=[],csel=null,seenCards='';
 const onImport=()=>location.hash=='#import',gb=n=>n>1e9?(n/1e9).toFixed(1)+' GB':Math.max(1,Math.round(n/1e6))+' MB',dayName=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const what=(p,v)=>[p&&plural(p,'photo'),v&&plural(v,'video')].filter(Boolean).join(' and '),names=l=>esc(l.slice(0,12).join(', '))+(l.length>12?` and ${l.length-12} more`:'');
 const gap=h=>{const a=Math.abs(h),d=Math.floor(a/24),r=+(a%24).toFixed(1);return [d&&plural(d,'day'),r&&plural(r,'hour')].filter(Boolean).join(' and ')};
-function importer(){B=null;C=null;$('home').hidden=$('batch').hidden=true;$('card').hidden=false;document.title='Import';say('');seenCards='';$('cb').innerHTML='<p>Looking for a card…</p>';watch()}
+function importer(){B=null;C=null;only('card');document.title='Import';say('');seenCards='';$('cb').innerHTML='<p>Looking for a card…</p>';watch()}
 let wt;async function watch(){clearTimeout(wt);let r;try{r=await api('cards')}catch(e){if(onImport())say(e.message,0);return}
  $('ni').textContent=r.cards.length&&!onImport()?'Import (card found)':'Import';const j=r.job,busy=['reading','copying','checking'].includes(j.state);
  if(onImport()){if(busy)progress(j);else if(job0){job0=false;result(j,r.cards)}else if(!$('cres')){const k=r.cards.join('|');if(k!=seenCards||!r.cards.length){seenCards=k;if(!r.cards.length)$('cb').innerHTML='<div class="panel"><p><b>No card found.</b> Put your camera’s card in the laptop. It shows up here by itself.</p></div>';else await card(r.cards)}}}
@@ -230,6 +242,45 @@ function result(j,cs){const r=j.result,again='<button data-c="again">Back to the
  <p>${r.safe?(look?'<b>Everything else is on the laptop.</b> Look at the files above before you format the card.':`<b class="good">✓ Everything on this card is on the laptop${r.binned?`, except ${plural(r.binned,'file')} you deleted`:''}. It’s safe to format it in the camera.</b>`):'<b>Don’t format the card yet.</b>'+(r.stopped?' Import again to carry on where it stopped.':'')}</p><div class="row">${r.folder&&r.copied?`<button class="go" data-c="sort" data-n="${esc(r.folder)}">Sort these photos</button>`:''}${again}</div></div>`}
 setTimeout(()=>{if(!onImport())watch()},1500);
 
+// ---- favorites still to edit, from every shoot
+async function toEdit(){B=null;only('tedit');document.title='To edit';say('');const first=!$('tb').innerHTML;if(first)$('tb').innerHTML='<p>Looking through your shoots…</p>';let r;try{r=await api('toedit')}catch(e){return say(e.message,0)}
+ const off=new Set([...$('tb').querySelectorAll('input:not(:checked)')].map(x=>x.value));
+ $('tb').innerHTML=r.shoots.map(s=>`<section data-n="${esc(s.name)}"><h2>${esc(s.name)}</h2><p class="dim">${plural(s.items.length,'photo')} to edit${s.made?`, ${s.made} done`:''}. Exports go to <b>Edited/${esc(s.name)}</b>.</p><div class="pk">${s.items.map(x=>`<label><img src="/thumb/${x.id}" alt="" loading="lazy"><input type="checkbox" value="${x.id}" aria-label="${esc(x.file)}"${off.has(x.id)?'':' checked'}>${esc(x.file)}</label>`).join('')}</div><div class="row"><button data-e="open" class="go"></button><button data-e="all"></button><button data-e="shoot">Go to the shoot</button></div></section>`).join('')||'<div class="panel"><p><b>Nothing left to edit.</b> Photos you mark as Favorite show up here until you export them.</p></div>';tcount()}
+const tpick=s=>[...s.querySelectorAll('input:checked')].map(x=>x.value);
+function tcount(){$('tb').querySelectorAll('section').forEach(s=>{const k=tpick(s).length,b=s.querySelector('[data-e=open]');b.disabled=!k;b.textContent=k?`Open ${k} in darktable`:'Open in darktable';s.querySelector('[data-e=all]').textContent=k?'Untick all':'Tick all'})}
+$('tb').onchange=tcount;
+$('tb').onclick=async e=>{const b=e.target.closest('[data-e]');if(!b)return;const s=b.closest('section'),name=s.dataset.n,a=b.dataset.e;
+ if(a=='all'){const on=!tpick(s).length;s.querySelectorAll('input').forEach(x=>x.checked=on);tcount()}if(a=='shoot')location.hash=encodeURIComponent(name);
+ if(a=='open')try{opened(await api('edit',{name,ids:tpick(s)}))}catch(x){say(x.message,9000)}};
+const opened=r=>say(`Opening ${plural(r.n,'photo')} in darktable. It can take a moment.`+(r.open?' It was already open, so check the export folder there before you export.':'')+(r.jpg?` ${r.jpg} only ${r.jpg==1?'has':'have'} a JPG.`:''),9000);
+addEventListener('focus',()=>{if(location.hash=='#toedit')toEdit()});
+
+// ---- website: order, captions, preview, publish
+let webMode='arrange',web=null,wq=Promise.resolve();
+async function webTab(){B=null;only('web');document.title='Website';say('');try{await wq;web=await api('web')}catch(e){$('wg').innerHTML='';return say(e.message,0)}if(location.hash!='#web')return;drawWeb();webShow()}
+function webShow(){document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==webMode));const p=webMode!='arrange';$('wg').hidden=p;$('wf').hidden=!p;$('wf').className=webMode=='phone'?'phone':'';if(p)$('wf').src='/preview/index.html?'+Date.now()}
+function webBar(){const w=web,l=[w.waiting&&plural(w.waiting,'photo')+' added',w.dropped&&plural(w.dropped,'photo')+' removed',w.changed.includes('order.txt')&&'a new order',w.changed.includes('captions.txt')&&'captions'].filter(Boolean),pick=w.picks+w.drops;
+ $('ws').hidden=!pick&&!w.unsent;$('ws').innerHTML=(pick?`<div class="row"><span>${[w.picks&&plural(w.picks,'photo')+' to add',w.drops&&plural(w.drops,'photo')+' to remove'].filter(Boolean).join(' and ')}, chosen in Edited but not in the preview yet.</span><button data-p="prepare">Put in the preview</button></div>`:'')
+ +(w.unsent?`<div class="row"><span><b>Not online yet:</b> ${l.join(', ')||'small changes to the pages'}.</span><button data-p="ask" class="go">Publish online</button>${w.changed.length?'<button data-p="askreset">Undo order and captions</button>':''}${w.waiting||w.dropped?'<button data-p="undo">Take back the photos</button>':''}</div>`:'')}
+function drawWeb(){webBar();$('wg').innerHTML=web.groups.map(g=>`<h2>${esc(g.label)}</h2><div class="g">`+g.photos.map(p=>`<figure class="wp" data-s="${esc(p.source)}" style="--r:${(p.w/p.h).toFixed(3)}"><div class="v"><img src="/preview/photos/${encodeURIComponent(p.slug)}-thumb.jpg" alt="${esc(p.source)}" draggable="false" loading="lazy"></div><input type="text" maxlength="500" placeholder="Caption (optional)" aria-label="Caption for ${esc(p.source)}" value="${esc(p.caption)}"><div class="r"><button data-mv="-1" aria-label="Move earlier">←</button><button data-mv="1" aria-label="Move later">→</button><span class="dim">${esc(p.source.split('/').pop())}</span></div></figure>`).join('')+'</div>').join('')||'<p>No photos on the website yet.</p>'}
+const webSave=d=>wq=wq.then(async()=>{try{web=await api('web/save',d);if(location.hash=='#web')webBar()}catch(e){say('Not saved. '+e.message,9000);try{web=await api('web');if(location.hash=='#web')drawWeb()}catch(x){}}});
+const saveOrder=g=>webSave({order:[...g.children].map(f=>f.dataset.s)});
+$('wg').onchange=e=>{if(e.target.matches('input'))webSave({captions:{[e.target.closest('.wp').dataset.s]:e.target.value}})};
+$('wg').onkeydown=e=>{if(e.key=='Enter'&&e.target.matches('input'))e.target.blur()};
+$('wg').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b)return;const f=b.closest('.wp'),t=b.dataset.mv<0?f.previousElementSibling:f.nextElementSibling;if(!t)return;b.dataset.mv<0?t.before(f):t.after(f);b.focus();saveOrder(f.parentNode)};
+let dr=null,scr;
+$('wg').onpointerdown=e=>{const v=e.target.closest('.wp .v');if(!v||e.button)return;e.preventDefault();document.activeElement?.blur?.();dr={f:v.parentNode,x:e.clientX,y:e.clientY,was:[...v.parentNode.parentNode.children]}};
+addEventListener('pointermove',e=>{if(!dr)return;if(!dr.g){if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<6)return;dr.g=dr.f.querySelector('img').cloneNode();dr.g.id='ghost';document.body.append(dr.g);dr.f.classList.add('drag');scr=setInterval(()=>{const y=dr?.my;if(y<90)scrollBy(0,-14);if(y>innerHeight-70)scrollBy(0,14)},16)}
+ dr.my=e.clientY;dr.g.style.left=e.clientX+12+'px';dr.g.style.top=e.clientY+12+'px';const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.wp');if(!t||t==dr.f||t.parentNode!=dr.f.parentNode)return;
+ const b=t.getBoundingClientRect();e.clientX<b.x+b.width/2?t.previousElementSibling!=dr.f&&t.before(dr.f):t.nextElementSibling!=dr.f&&t.after(dr.f)});
+const drop=()=>{if(!dr)return;clearInterval(scr);const d=dr;dr=null;if(!d.g)return;d.g.remove();d.f.classList.remove('drag');if([...d.f.parentNode.children].some((x,i)=>x!=d.was[i]))saveOrder(d.f.parentNode)};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-m],[data-p]');if(!b)return;if(b.dataset.m){webMode=b.dataset.m;await wq;return webShow()}
+ const a=b.dataset.p,ask=(t,x,go,l)=>{D.innerHTML=`<h2>${t}</h2><p>${x}</p><div class="row"><button class="go" data-p="${go}">${l}</button><button data-a="x">Not now</button></div>`;D.showModal()};
+ if(a=='ask')return ask('Publish online?',`Everything in the preview goes live on ${esc(CFG.address||'your website')}. It takes about a minute to show.`,'publish','Publish online');
+ if(a=='askreset')return ask('Undo order and captions?','Goes back to the order and captions that are online now.','reset','Undo them');
+ b.disabled=true;say(a=='publish'?'Publishing…':'Working…',0);try{await wq;await api(a=='reset'?'web/reset':'site/'+a,{});D.close();await webTab();say(a=='publish'?'Published. It shows online in about a minute.':'Done.')}catch(x){D.close();say(x.message,12000);webTab()}});
+
 // ---- finish
 const D=$('d');
 function finish(){const n=k=>B.items.filter(F[k][1]).length,todo=n('todo'),used=new Set(B.items.filter(x=>x.i).map(x=>x.id));
@@ -244,7 +295,7 @@ async function split(){const name=B.name,any=B.items.some(x=>x.f||x.i);let r;try
  const ic=B.items.filter(x=>x.i).map(x=>x.dt).sort();const what=[r.add&&plural(r.add,'file')+' to copy',r.old&&plural(r.old,'copy').replace('copys','copies')+' you no longer picked to move to the Trash'].filter(Boolean).join(' and ');
  el.innerHTML=!r.have?any?'<button data-a="divide" class="go">Divide into folders</button>':'<p class="dim">Choose some photos first.</p>':what?`<p><b>Already divided, but something changed since:</b> ${what}.</p><button data-a="divide" class="go">Update divided photos</button>`:`<p class="good"><b>✓ Already divided and up to date.</b></p>${ic.length?`<p>The iCloud copies have the dates set below: from ${nice(ic[0])} to ${nice(ic[ic.length-1])}.</p>`:''}`;workNow()}
 function editor(){if(!B.items.some(x=>x.f&&x.kind!='video'))return say('Mark some photos as Favorite first.');
- D.innerHTML='<h2>Edit favorites</h2><p id="eh">Opens the RAW files of your favorites in darktable.</p><div id="pick"></div><div class="row"><button data-a="edit" class="go">Open in darktable</button><button data-a="none" hidden>Untick all</button><button data-a="x">Close</button></div>';if(!D.open)D.showModal();picker()}
+ D.innerHTML='<h2>Edit favorites</h2><p id="eh">Opens the RAW files of your favorites in darktable.</p><div id="pick" class="pk"></div><div class="row"><button data-a="edit" class="go">Open in darktable</button><button data-a="none" hidden>Untick all</button><button data-a="x">Close</button></div>';if(!D.open)D.showModal();picker()}
 async function picker(){const name=B.name,p=$('pick');let r;try{r=await api('exported?name='+encodeURIComponent(name))}catch(e){return}   // an app started before this existed opens them all
  if(!p.isConnected)return;const made=new Set(r.ids);$('eh').innerHTML=`Opens the RAW files of the ticked photos in darktable. When you export, they go to <b>Edited/${esc(name)}</b>.`;
  p.innerHTML=B.items.filter(x=>x.f&&x.kind!='video').map(x=>`<label><img src="/thumb/${x.id}" alt="" loading="lazy"><input type="checkbox" value="${x.id}" aria-label="${esc(x.file)}"${made.has(x.id)?'':' checked'}>${esc(x.file)}${made.has(x.id)?'<br><span class="live">Already in Edited</span>':''}</label>`).join('');p.dataset.on=1;ticks()}
@@ -274,11 +325,11 @@ $('edt').onclick=()=>editor();
 $('fin').onclick=()=>B.edited?site():finish();
 function site(msg=''){const c=B.items.filter(x=>x.w),d=B.items.filter(x=>x.d),any=c.length+d.length,wait=B.waiting||B.dropped||B.unsent;
  D.innerHTML=`<h2>Update website</h2><section><p><b>1. Prepare.</b> ${any?'Changes the website on this laptop only:':'Nothing chosen to add or remove.'}</p>${any?`<ul>${c.map(x=>`<li>Add ${esc(x.file)} to ${esc(x.to.split('/').slice(0,2).join('/'))}${x.other?', replacing the version there':''}</li>`).join('')}${d.map(x=>`<li>Remove ${esc(x.file)} from the website and from Favorites${x.group=='Only in Favorites'?'. It isn’t in Edited, so the app keeps a copy':''}</li>`).join('')}</ul><button data-a="prepare" class="go">Prepare</button>`:''}</section>
-<section><p><b>2. Look and publish.</b> ${wait?`${[B.waiting&&plural(B.waiting,'photo')+' to add',B.dropped&&plural(B.dropped,'photo')+' to remove'].filter(Boolean).join(', ')||'Changes ready'}. Nothing has changed online yet.`:'Nothing is waiting to go online.'}</p>${wait?`<div class="row"><a href="/site/index.html" target="_blank">Look at it first</a><button data-a="publish"${any?'':' class="go"'}>Publish online</button>${B.waiting||B.dropped?'<button data-a="unprepare">Take it back</button>':''}</div>`:''}</section><p role="status" id="res">${msg}</p><button data-a="x">Close</button>`;if(!D.open)D.showModal()}
+<section><p><b>2. Look and publish.</b> ${wait?`${[B.waiting&&plural(B.waiting,'photo')+' to add',B.dropped&&plural(B.dropped,'photo')+' to remove'].filter(Boolean).join(', ')||'Changes ready'}. Nothing has changed online yet.`:'Nothing is waiting to go online.'}</p>${wait?`<div class="row"><button data-a="look">Look at it first</button><button data-a="publish"${any?'':' class="go"'}>Publish online</button>${B.waiting||B.dropped?'<button data-a="unprepare">Take it back</button>':''}</div>`:''}</section><p role="status" id="res">${msg}</p><button data-a="x">Close</button>`;if(!D.open)D.showModal()}
 D.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,name=B?.name;try{
- if(a=='x')D.close();
+ if(a=='x')D.close();if(a=='look'){webMode='desk';location.hash='web'}
  if(a=='rest'){D.close();bulk(B.items.filter(x=>!done(x)),x=>{x.n=true});draw();scrollTo(0,0)}
- if(a=='edit'){const r=await api('edit',{name,...($('pick').dataset.on?{ids:ticked()}:{})});say(`Opening ${plural(r.n,'photo')} in darktable. It can take a moment.`+(r.open?' It was already open, so check the export folder there before you export.':'')+(r.jpg?` ${r.jpg} only ${r.jpg==1?'has':'have'} a JPG.`:''),9000)}
+ if(a=='edit'){const r=await api('edit',{name,...($('pick').dataset.on?{ids:ticked()}:{})});opened(r)}
  if(a=='none'){const on=!ticked().length;$('pick').querySelectorAll('input').forEach(x=>x.checked=on);ticks()}
  if(a=='shift'||a=='noshift'){const [d,t]=[...b.parentNode.querySelectorAll('input')].map(x=>x.value),to=Date.parse(d+'T'+t+'Z');if(a=='shift'&&isNaN(to))throw Error('Fill in the date and the time first.');
   const y=D.scrollTop,was=B.shift[b.dataset.c].hours;setB(await api('shift',{name,cam:b.dataset.c,hours:a=='shift'?(to-wall(B.shift[b.dataset.c].first))/36e5:0}));draw();finish();D.scrollTop=y;similar(name);say(Math.abs(was-B.shift[b.dataset.c].hours)<.001?'That is the date it already had, so nothing needs to change.':a=='shift'?'Saved. iCloud copies get the new date when you press Update divided photos or Divide.':'Back to the camera’s date.')}

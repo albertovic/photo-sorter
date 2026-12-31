@@ -42,6 +42,10 @@ Near-identical shots are grouped, with the sharpest on top. Use `Ctrl` with the 
 
 ![Two similar shots side by side](docs/compare.jpg)
 
+The photo's ISO, shutter speed, aperture, focal length and lens are shown beside it, when the camera saved them.
+
+![One photo with its settings](docs/sort.jpg)
+
 ### 4. Finish
 
 - **Divide into folders** copies your picks into new folders inside the shoot. The originals stay where they are.
@@ -65,12 +69,26 @@ are marked *Already in Edited* and start unticked. If darktable was already open
 
 ![Choosing which favorites to edit](docs/edit.jpg)
 
-### 6. Put finished photos on your website
+**To edit** in the menu lists the favorites from every shoot that have no finished version in `Edited` yet. Tick and open them
+shoot by shoot, so the exports land in the right folder.
 
-**Edited** shows your finished photos and which ones are already online. Choose what to add or remove and press
-**Update website**. **Prepare** changes the site on your laptop so you can look first, and **Publish online** makes it live.
+![Favorites still to edit, from every shoot](docs/toedit.jpg)
+
+### 6. Choose finished photos for your website
+
+**Edited** shows your finished photos and which ones are already online. Photos in `Edited/Instagram`, or with names ending in
+`_insta`, are shown separately. Choose what to add or remove and press **Update website**. **Prepare** changes the site on
+your laptop so you can look first, and **Publish online** makes it live.
 
 ![Edited tab](docs/edited.jpg)
+
+### 7. Arrange your website
+
+**Website** shows the site as it is on your laptop. Drag photos, or use the arrows, to change their order inside a section, and
+write captions under them. **Preview** shows the finished page, also as on a phone. Nothing changes online until you press
+**Publish online**, and **Undo order and captions** goes back to what is online.
+
+![Website tab](docs/website.jpg)
 
 ## Install on Ubuntu 22.04
 
@@ -104,7 +122,7 @@ it is optional, and the file is never uploaded.
 | Shoots | `ROOT/Photos/<date> <name>` |
 | Finished photos | `ROOT/Edited` |
 | Photos on the website | `ROOT/Favorites/<year>/<month>` |
-| Website | `ROOT/website`, a git repository with a `build.py` that builds the pages from `Favorites` |
+| Website | `ROOT/website`, a git repository with a `build.py` that builds the pages from `Favorites`. For the Website tab, `build.py --list` prints the sections and photos as JSON, and the app writes `order.txt` and `captions.txt` |
 | Your choices, settings and logs | `data/` in the app's folder, never uploaded |
 | Previews | `~/.cache/photo-sorter` |
 

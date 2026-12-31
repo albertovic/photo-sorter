@@ -248,6 +248,29 @@ def view(b):
 
 
 # ---------- previews ----------
+shot_info = {}
+
+
+def shot_settings(it):
+    """ISO, shutter and so on, as short texts. An old manual lens tells the camera nothing, so it gets no aperture."""
+    if it['id'] not in shot_info:
+        r = subprocess.run(['exiftool', '-j', '-q', '-Model', '-LensModel', '-FocalLength#', '-FNumber#', '-ExposureTime#', '-ISO#',
+                            '-ExposureCompensation#', it['path']], capture_output=True, text=True)
+        m = (json.loads(r.stdout or '[]') or [{}])[0]
+
+        def num(k):
+            try:
+                return float(m.get(k) or 0)
+            except (TypeError, ValueError):
+                return 0
+        t, f, mm, ev = num('ExposureTime'), num('FNumber'), num('FocalLength'), num('ExposureCompensation')
+        lens = str(m.get('LensModel') or '').strip(' -')
+        out = [f"ISO {num('ISO'):g}" if num('ISO') else '', '' if not t else f'1/{round(1 / t)} s' if t < 0.3 else f'{t:g} s',
+               f'f/{f:g}' if f and mm else '', f'{mm:g} mm' if mm else '', f'{ev:+.1f} EV' if abs(ev) > 0.05 else '']
+        shot_info[it['id']] = dict(main=[x for x in out if x], lens=lens or ('' if mm or not t else 'Manual lens'), cam=str(m.get('Model') or ''))
+    return shot_info[it['id']]
+
+
 make_locks = [threading.Lock() for _ in range(64)]
 
 
@@ -395,7 +418,7 @@ def stacks(name):
 
 
 # ---------- edited photos and the website ----------
-site_lock = threading.Lock()
+site_lock = threading.RLock()
 
 
 def site_state():
@@ -445,14 +468,16 @@ def edited():
                              gone=not live and any(x['id'] == m['md5'] and x.get('drop') for x in st['waiting']), other=not live and to.lower() in names, w=not live and m['md5'] in st['picks'])
     with lock:
         items.update(out)
-    keys = ('id', 'file', 'dt', 'kind', 'group', 'to', 'live', 'soon', 'gone', 'd', 'other', 'w')
+    for i in out.values():
+        i['insta'] = i['group'].split('/')[0].lower() == 'instagram' or bool(re.search(r'_insta(gram)?$', os.path.splitext(i['file'])[0], re.I))
+    keys = ('id', 'file', 'dt', 'kind', 'insta', 'group', 'to', 'live', 'soon', 'gone', 'd', 'other', 'w')
     newest = {}
     for i in out.values():
         newest[i['group']] = max(newest.get(i['group'], ''), i['dt'])
     lst = sorted(out.values(), key=lambda i: (i['dt'], i['file']))
     lst.sort(key=lambda i: (i['group'] != 'Only in Favorites', newest[i['group']], i['group']), reverse=True)
     return dict(name='Edited', edited=True, items=[{k: i[k] for k in keys} for i in lst], other=[os.path.basename(p) for p in other],
-                waiting=sum(not x.get('drop') for x in st['waiting']), dropped=sum(bool(x.get('drop')) for x in st['waiting']), unsent=git('rev-list', '--count', '@{u}..HEAD', ok=True) not in ('', '0'))
+                waiting=sum(not x.get('drop') for x in st['waiting']), dropped=sum(bool(x.get('drop')) for x in st['waiting']), unsent=not_online())
 
 
 def git(*a, ok=False):
@@ -463,10 +488,89 @@ def git(*a, ok=False):
     return r.stdout.strip() if not r.returncode else ''
 
 
-def rebuild():
-    r = subprocess.run([sys.executable, f'{SITE}/build.py'], capture_output=True, text=True, cwd=SITE)
+WEB_FILES = ('order.txt', 'captions.txt')
+
+
+def not_online():
+    """Changes to the pages on this laptop that were not published yet."""
+    return git('rev-list', '--count', '@{u}..HEAD', ok=True) not in ('', '0') or bool(
+        git('status', '--porcelain', '--', 'photos', 'index.html', 'about.html', *WEB_FILES, ok=True))
+
+
+def rebuild(*more):
+    r = subprocess.run([sys.executable, f'{SITE}/build.py', *more], capture_output=True, text=True, cwd=SITE)
     if r.returncode:
         raise RuntimeError('The website could not be rebuilt: ' + r.stderr.strip()[-300:])
+    return r.stdout
+
+
+def web_view():
+    """What is on the website on this laptop, section by section, the way build.py puts it."""
+    with site_lock:
+        try:
+            groups = json.loads(rebuild('--list').strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            raise RuntimeError('This website can’t be arranged here yet: its build.py has no --list option.')
+        st = site_state()
+        out = [w for w in st['waiting'] if w.get('drop')]
+        return dict(groups=groups, picks=len(st['picks']), drops=len(st['drops']), waiting=len(st['waiting']) - len(out), dropped=len(out),
+                    changed=[f for f in WEB_FILES if git('status', '--porcelain', '--', f, ok=True)], unsent=not_online())
+
+
+def web_write(name, text):
+    p = f'{SITE}/{name}'
+    fd, tmp = tempfile.mkstemp(dir=CACHE)
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
+        f.write(text)
+    os.chmod(tmp, 0o644)
+    shutil.move(tmp, p)
+
+
+def web_lines(name):
+    try:
+        with open(f'{SITE}/{name}', encoding='utf-8') as f:
+            return f.read().splitlines()
+    except FileNotFoundError:
+        return []
+
+
+def web_save(order, captions):
+    """order: every photo of one section, in the new order. captions: photo -> text, empty to take it away."""
+    with site_lock:
+        known = {p['source'] for g in json.loads(rebuild('--list').strip().splitlines()[-1]) for p in g['photos']}
+        if not set(order) | set(captions) <= known or len(set(order)) != len(order):
+            raise RuntimeError('The website changed in the meantime. Open this tab again.')
+        if order:
+            kept = [l for l in web_lines('order.txt') if l.strip() and not l.startswith('#') and l.strip().lower() not in order]
+            web_write('order.txt', '\n'.join(['# Order of the photos inside their section. Photo sorter writes this file.', *kept, *order]) + '\n')
+        if captions:
+            lines = web_lines('captions.txt')
+            for k, text in captions.items():
+                text = ' '.join(str(text).split())[:500]
+                mine = [n for n, l in enumerate(lines) if not l.strip().startswith('#') and l.split(':', 1)[0].strip().lower() == k]
+                new = [f'{k}: {text}'] if text else []
+                if mine:
+                    lines[mine[0]:mine[0] + 1] = new
+                    for n in reversed(mine[1:]):
+                        del lines[n + len(new) - 1]
+                else:
+                    lines += new
+            web_write('captions.txt', '\n'.join(lines) + '\n')
+        return web_view()
+
+
+def web_reset():
+    """Back to the order and captions that are online. What was there is kept in the app's own data."""
+    with site_lock:
+        for f in WEB_FILES:
+            if git('status', '--porcelain', '--', f, ok=True):
+                if os.path.exists(f'{SITE}/{f}'):
+                    keep(f'{SITE}/{f}', 'replaced')
+                if git('ls-tree', '--name-only', '@{u}', '--', f, ok=True):
+                    git('checkout', '@{u}', '--', f)
+                else:
+                    os.remove(f'{SITE}/{f}')
+        return web_view()
 
 
 def keep(path, folder):
@@ -548,12 +652,14 @@ def site_publish():
         git('fetch')
         if git('rev-list', '--count', 'HEAD..@{u}') != '0':
             raise RuntimeError('The website was changed from somewhere else. Ask Claude to bring the two together first.')
-        ours = ['photos', 'index.html', 'about.html']
+        ours = ['photos', 'index.html', 'about.html'] + [f for f in ('build.py', *WEB_FILES)
+                                                         if os.path.exists(f'{SITE}/{f}') or git('ls-files', '--', f)]
+        texts = [w for f, w in zip(WEB_FILES, ('order', 'captions')) if git('status', '--porcelain', '--', f, ok=True)]
         git('add', '-A', '--', *ours)
         if git('diff', '--cached', '--name-only', '--', *ours):
             out = sum(bool(x.get('drop')) for x in st['waiting'])
             n = [f'{w} {c} photo{"s" if c != 1 else ""}' for w, c in (('Add', len(st['waiting']) - out), ('Remove', out)) if c]
-            git('commit', '-m', ', '.join(n) or 'Update photos', '--', *ours)
+            git('commit', '-m', ', '.join(n + [f'Change {w}' for w in texts]) or 'Update website', '--', *ours)
         git('push')
         st['waiting'] = []
         save(f'{DATA}/site.json', st)
@@ -876,16 +982,45 @@ def edited_folder(name):
     return f'{EDITED}/{name}'
 
 
-def exported(name):
-    """The favorites that already have a finished version in Edited/<shoot> (darktable adds _01 to a second one)."""
+def finished(name, meta=None):
+    """The favorites that already have a finished version somewhere in Edited: ids."""
     b = batches.get(name) or scan(name)
-    try:
-        have = {os.path.splitext(f)[0].lower() for f in os.listdir(f'{EDITED}/{name}') if not f.startswith('.')}
-    except FileNotFoundError:
-        have = set()
-    have |= {re.sub(r'_\d\d$', '', s) for s in have}
-    return [i['id'] for i in b['items'] if choices.get(i['id'], {}).get('f') and i['kind'] != 'video'
-            and os.path.splitext(i['file'])[0].lower() in have]
+    fav = [i for i in b['items'] if choices.get(i['id'], {}).get('f') and i['kind'] != 'video']
+    if not fav:
+        return []
+    if meta is None:
+        meta = info(edited_files())
+    at, same = {}, {}
+    for p, m in meta.items():
+        at.setdefault((m['cam'], m['dt']), []).append(os.path.splitext(os.path.basename(p))[0].lower())
+    for i in b['items']:
+        same[i['cam'], i['dt']] = same.get((i['cam'], i['dt']), 0) + 1
+    here = {re.sub(r'_\d\d$', '', os.path.splitext(os.path.basename(p))[0].lower()) for p in meta
+            if os.path.dirname(p) == f'{EDITED}/{name}'}
+    res = []
+    for i in fav:                                             # same name in the shoot's folder, or taken by the same camera in the same second
+        stem, k = os.path.splitext(i['file'])[0].lower(), (i['cam'], i['dt'])
+        if stem in here or any(same[k] == 1 or e.startswith(stem) for e in at.get(k, [])):
+            res.append(i['id'])
+    return res
+
+
+def edited_files():
+    return [os.path.join(r, f) for r, ds, fs in os.walk(EDITED) for f in fs
+            if not f.startswith('.') and os.path.splitext(f)[1].lower() in ('.jpg', '.jpeg') and os.path.getsize(os.path.join(r, f))]
+
+
+def to_edit():
+    """Favorites from every shoot that have no finished version yet, newest shoot first."""
+    meta, res = info(edited_files()), []
+    for name in sorted({c['folder'] for c in list(choices.values()) if c.get('f')} & set(folders()), reverse=True):
+        b = batches.get(name) or scan(name)
+        made = set(finished(name, meta))
+        l = [dict(id=i['id'], file=i['file'], dt=when(b, i)) for i in b['items']
+             if choices.get(i['id'], {}).get('f') and i['kind'] != 'video' and i['id'] not in made]
+        if l:
+            res.append(dict(name=name, items=l, made=len(made)))
+    return dict(shoots=res)
 
 
 def darktable_open():
@@ -1303,8 +1438,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(view(b))
             if u.path == '/api/stacks':
                 return self.send(dict(stacks=stacks(q['name'])))
+            if u.path == '/api/settings':
+                return self.send(shot_settings(items[q['id']]))
+            if u.path == '/api/toedit':
+                return self.send(to_edit())
+            if u.path == '/api/web':
+                return self.send(web_view())
             if u.path == '/api/exported':
-                return self.send(dict(ids=exported(q['name'])))
+                return self.send(dict(ids=finished(q['name'])))
             if u.path == '/api/divided':
                 return self.send(divided(q['name']))
             if u.path == '/api/work':
@@ -1317,8 +1458,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(card_pic(u.path[6:]), 'image/jpeg')
             if u.path == '/api/edited':
                 return self.send(edited())
-            if u.path.startswith('/site/'):                   # the website as it is on this laptop
-                p = os.path.realpath(f"{SITE}/{unquote(u.path[6:]) or 'index.html'}")
+            if u.path.startswith(('/site/', '/preview/')):    # the website as it is on this laptop; preview stays inside the app
+                p = os.path.realpath(f"{SITE}/{unquote(u.path.split('/', 2)[2]) or 'index.html'}")
                 if p.startswith(os.path.realpath(SITE) + os.sep) and '/.' not in p[len(os.path.realpath(SITE)):] and os.path.isfile(p):
                     return self.file(p)
             m = re.fullmatch(r'/(thumb|big|full|play)/([0-9a-f]{32})', u.path)
@@ -1428,6 +1569,10 @@ class Handler(BaseHTTPRequestHandler):
             return {}
         if self.path in ('/api/site/prepare', '/api/site/undo', '/api/site/publish'):
             return {'prepare': site_prepare, 'undo': site_undo, 'publish': site_publish}[self.path[10:]]()
+        if self.path == '/api/web/save':
+            return web_save(d.get('order') or [], d.get('captions') or {})
+        if self.path == '/api/web/reset':
+            return web_reset()
         if self.path == '/api/divide':
             return start_work('divide', d['name'])
         if self.path == '/api/card/import':
