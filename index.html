@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo sorter</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e4e2dd,#1b1a18);--card:light-dark(#fff,#2a2826);--ink:light-dark(#1d1b19,#f0ede8);--dim:light-dark(#5f5a54,#b3ada5);--on:light-dark(#b8410a,#ff8a4c);--ont:light-dark(#fff,#1b1a18);--cl:light-dark(#1f5f8b,#7cc0ee)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2{font-family:Newsreader,Georgia,serif;font-style:italic;font-weight:500;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4.5vw,44px)}h2{font-size:23px;margin:34px 0 12px}
+p{margin:8px 0;max-width:70ch}.dim{color:var(--dim)}
+main{padding:22px 18px 90px;max-width:1700px;margin:auto}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border:1.5px solid var(--dim);background:none;color:inherit;border-radius:4px;cursor:pointer;touch-action:manipulation}
+button.go{background:var(--on);border-color:var(--on);color:var(--ont)}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button[data-t=f][aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--ont)}
+button[data-t=i][aria-pressed=true]{background:var(--cl);border-color:var(--cl);color:var(--ont)}
+:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;margin-top:20px}
+.fold{display:block;text-align:left;background:var(--card);border:0;padding:10px;border-radius:0;font-weight:400}
+.fold .c{display:flex;gap:4px;height:120px;background:var(--bg)}.fold .c img{flex:1;width:0;height:100%;object-fit:cover}
+.fold b{display:block;margin-top:8px}
+.bar{height:5px;background:var(--bg);margin-top:8px}.bar i{display:block;height:100%;background:var(--on)}
+#top{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--dim)}
+#grid .g{display:flex;flex-wrap:wrap;gap:12px}#grid .g::after{content:"";flex:1000 0 0}
+figure{margin:0;background:var(--card);padding:8px;flex:var(--r) 1 calc(var(--r)*250px);max-width:calc(var(--r)*400px);min-width:205px;content-visibility:auto;contain-intrinsic-size:auto 330px}
+figure .v{display:block;position:relative;width:100%;padding:0;border:0;border-radius:0;aspect-ratio:var(--r);background:var(--bg);cursor:zoom-in}
+figure .v img{width:100%;height:100%;object-fit:contain;display:block}
+figure.n .v img{opacity:.3}
+figcaption{font-size:14px;color:var(--dim);padding-top:6px}
+figure .r{flex-wrap:wrap;display:flex;gap:6px;margin-top:6px}figure .r button{flex:1 1 auto;padding:0 8px;font-size:14px}
+.sug{color:var(--on);font-weight:600}.note{color:var(--ink)}
+.play::after{content:"▶ Video";position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;padding:2px 8px;border-radius:3px;font:600 13px system-ui}
+.panel{background:var(--card);padding:14px 16px;margin:16px 0}
+dialog{border:0;padding:20px;background:var(--card);color:var(--ink);max-width:min(640px,94vw);max-height:92dvh}dialog::backdrop{background:#0009}
+dialog section{border-top:1px solid var(--dim);padding:12px 0}dialog h2{margin:0 0 6px}
+input[type=number]{font:inherit;width:6em;min-height:44px;padding:0 8px}
+#v{padding:0;background:#111;color:#fff;width:100vw;height:100dvh;max-width:none;max-height:none}
+#v[open]{display:grid;grid-template-rows:minmax(0,1fr) auto auto auto}
+#stage{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;min-height:0}
+.shot{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.shot .z{overflow:auto;min-height:0;display:flex}.shot .z>*{width:100%;height:100%;object-fit:contain}
+.shot .z img{cursor:zoom-in}.shot .z.big{display:block}.shot .z.big img{width:auto;height:auto;max-width:none;object-fit:none;cursor:zoom-out}
+.shot .cap{text-align:center;font-size:14px;color:#ddd;padding:4px 8px}.shot .r{display:flex;gap:8px;justify-content:center;padding:2px 8px 8px}
+#v button{border-color:#999}#v button[aria-pressed=true]{color:#111;background:#eee;border-color:#eee}
+#v button[data-t=f][aria-pressed=true]{background:#ff8a4c;border-color:#ff8a4c}#v button[data-t=i][aria-pressed=true]{background:#7cc0ee;border-color:#7cc0ee}
+#vb{justify-content:center;padding:4px 8px}
+#strip{display:flex;gap:4px;overflow-x:auto;flex:none;padding:6px 8px 16px;height:94px}
+#strip button{flex:none;height:64px;min-height:0;padding:0;border:2px solid transparent;border-bottom-width:6px;border-radius:0}#strip img{height:100%;display:block}
+#strip .f{border-bottom-color:#ff8a4c}#strip .i{border-bottom-color:#7cc0ee}#strip .f.i{border-bottom-color:#ff8a4c;border-top-color:#7cc0ee}#strip .n{opacity:.35}#strip button[aria-current=true]{outline:3px solid #fff;outline-offset:-3px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;z-index:9;max-width:90vw}#msg:empty{display:none}
+[hidden]{display:none!important}
+nav{display:flex;gap:4px;padding:14px 18px 0;max-width:1700px;margin:auto}nav button{border:0;border-bottom:4px solid transparent;border-radius:0;font-size:17px}
+nav button[aria-current=page]{border-color:var(--on)}
+button[data-t=w][aria-pressed=true],button[data-t=d][aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--ont)}
+figure .v .many{position:absolute;right:6px;top:6px;background:#000b;color:#fff;padding:3px 9px;border-radius:3px;font:600 13px system-ui}
+figure.st{box-shadow:5px 5px 0 -1px var(--card),5px 5px 0 0 var(--dim)}
+#sim{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;padding:0 8px;font-size:14px}#sim button{padding:0;min-height:0;height:58px;border:2px solid transparent;border-bottom-width:5px;border-radius:0}#sim img{height:100%;display:block}
+#sim .f{border-bottom-color:#ff8a4c}#sim .i{border-bottom-color:#7cc0ee}#sim .n{opacity:.4}#sim button[aria-current=true]{outline:3px solid #fff;outline-offset:-3px;opacity:1}
+.days{display:grid;gap:10px;margin:14px 0}.day{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--card);padding:10px 14px}.day label{display:flex;gap:10px;align-items:center;min-height:44px;flex:1 1 250px;cursor:pointer}.day .ps{display:flex;gap:4px;height:84px;flex:2 1 380px;overflow:hidden}.day img{height:100%;width:auto;flex:none}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--on);flex:none}input[type=text],input[type=date]{font:inherit;min-height:44px;padding:0 10px;border:1.5px solid var(--dim);border-radius:4px;background:var(--card);color:inherit}#cn{flex:1 1 260px;max-width:460px}
+progress{width:100%;height:14px;accent-color:var(--on)}.good{color:light-dark(#22703c,#7fd09a)}
+button[data-t=x][aria-pressed=true]{background:#b3261e;border-color:#b3261e;color:#fff}#v button[data-t=x][aria-pressed=true]{background:#e5534b;border-color:#e5534b;color:#fff}figure.x .v{outline:3px solid #b3261e}figure.x .v img{opacity:.3}#strip .x,#sim .x{opacity:.35;border-bottom-color:#e5534b}
+.live{color:light-dark(#22703c,#7fd09a);font-weight:600}
+</style></head><body>
+<nav><button data-go="">Shoots</button><button data-go="edited">Edited</button><button data-go="import" id="ni">Import</button></nav>
+<main id="home"><h1>Photo sorter</h1>
+<p class="dim">Pick a shoot. New folders in <span data-root-name></span>/Photos show up here by themselves.</p><div id="folders"></div></main>
+<main id="card" hidden><h1>Import from card</h1><p class="dim">Copies new photos from your camera card into <span data-root-name></span>/Photos and compares every copy with the card. Nothing on the card is changed or deleted.</p><div id="cb"></div></main>
+<main id="batch" hidden><div class="row"><button id="back">All shoots</button></div>
+<h1 id="title" style="margin-top:14px"></h1><p id="count" class="dim"></p><div id="sug" class="panel" hidden></div>
+<div id="top" class="row"><span id="filters" class="row"></span><button id="grp" aria-pressed="true">Group similar</button><button id="start" class="go" style="margin-left:auto">One by one</button><button id="fin">Finish</button></div>
+<div id="grid"></div></main>
+<dialog id="v" aria-label="Photo viewer"><div id="stage"></div><div id="sim"></div><div class="row" id="vb"><button id="pv">Previous</button><span id="pos"></span><button id="nx">Next</button><button id="cmp" aria-pressed="false">Compare with next</button><button id="cl">Close</button></div><div id="strip"></div></dialog>
+<dialog id="d"></dialog><div id="msg" role="status"></div>
+<script type="application/json" id="cfg">{{CONFIG}}</script>
+<script>
+let CFG;try{CFG=JSON.parse(document.getElementById('cfg').textContent)}catch(e){CFG={root:'your photo folder',cloud:'',address:''}}document.querySelectorAll('[data-root-name]').forEach(e=>e.textContent=CFG.root);
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+let B=null,by={},filter='all',grouped=true,stackOf={},cur=0,list=[],cmp=false,undo=null,tm;
+const M=$('msg'),say=(t,ms=5000)=>{(document.querySelector('dialog[open]')||document.body).append(M);M.textContent=t;clearTimeout(tm);if(ms)tm=setTimeout(()=>M.textContent='',ms)};
+const api=async(p,d)=>{let r;try{r=await fetch('/api/'+p,d&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})}
+catch(e){throw Error('Photo sorter has closed. Open it again from your apps.')}
+if(r.status==401){location.reload();throw Error('Code needed')}const j=await r.json();if(!r.ok)throw Error(j.error||'Something went wrong');return j};
+const plural=(n,w)=>`${n} ${w}${n==1?'':'s'}`;
+const nice=s=>{const d=new Date(s);return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
+
+// ---- list of shoots
+async function home(){B=null;$('batch').hidden=$('card').hidden=true;$('home').hidden=false;document.title='Photo sorter';
+ let r;try{r=await api('folders')}catch(e){return say(e.message,0)}
+ $('folders').innerHTML=r.folders.map(f=>`<button class="fold" data-n="${esc(f.name)}"><span class="c">${(f.covers||[]).map(c=>`<img loading="lazy" alt="" src="/thumb/${c}">`).join('')}</span><b>${esc(f.name)}</b>${f.ready?`<span class="dim">${f.done} of ${f.total} sorted${f.f?`, ${plural(f.f,'favorite')}`:''}${f.i?`, ${f.i} for iCloud`:''}</span><span class="bar" style="display:block"><i style="width:${f.total?100*f.done/f.total:0}%"></i></span>`:'<span class="dim">Reading…</span>'}</button>`).join('')||'<p>No folders found.</p>';
+ if(r.folders.some(f=>!f.ready))setTimeout(()=>{if(!B&&!location.hash)home()},1500)}
+$('folders').onclick=e=>{const f=e.target.closest('.fold');if(f)location.hash=encodeURIComponent(f.dataset.n)};
+$('back').onclick=()=>location.hash='';
+const route=()=>{const h=location.hash.slice(1),ed=h=='edited',im=h=='import';$('v').close();$('d').close();document.querySelectorAll('nav button').forEach(b=>b.dataset.go==(ed||im?h:'')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));im?importer():h?open_(ed?'':decodeURIComponent(h),ed):home()};
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){if(location.hash.slice(1)==b.dataset.go)route();else location.hash=b.dataset.go}};
+addEventListener('hashchange',route);
+
+// ---- one shoot
+async function open_(n,ed){say('Opening '+(n||'your edited photos')+'…',0);const at=location.hash;let b;try{b=await api(ed?'edited':'batch?name='+encodeURIComponent(n))}catch(e){return say(e.message,0)}
+ if(location.hash!=at)return;say('');setB(b);filter='all';$('home').hidden=$('card').hidden=true;$('batch').hidden=false;$('back').hidden=$('grp').hidden=!!ed;$('fin').textContent=ed?'Update website':'Finish';scrollTo(0,0);draw();if(!ed)similar(n)}
+function setB(b){const keep=B&&B.name==b.name?B.stacks:null;B=b;by={};b.items.forEach(x=>by[x.id]=x);undo=null;stack(keep)}
+function stack(l){B.stacks=l;stackOf={};(l||[]).forEach(s=>{const m=s.map(k=>by[k]).filter(Boolean);if(m.length>1)m.forEach(x=>stackOf[x.id]=m)})}
+async function similar(n){$('grp').textContent='Looking for similar shots…';try{const r=await api('stacks?name='+encodeURIComponent(n));if(B?.name!=n)return;stack(r.stacks);$('grp').textContent='Group similar';const y=scrollY;if(grouped&&!$('v').open){draw();scrollTo(0,y)}}catch(e){$('grp').textContent='Group similar'}}
+$('grp').onclick=()=>{grouped=!grouped;draw()};
+// a run of similar shots: the frame on top is the one you picked, else the one Claude suggests, else the sharpest
+const sib=x=>grouped&&stackOf[x.id]||[x];
+const topOf=m=>m.find(x=>x.f||x.i)||m.find(x=>(x.sf||x.si)&&!x.x)||m.find(x=>!x.x)||m[0];
+const shown=l=>{const seen=new Set();return l.filter(x=>{const m=sib(x);if(m.length<2)return true;if(seen.has(m))return false;seen.add(m);return true}).map(x=>{const m=sib(x),t=topOf(m);return m.length>1&&l.includes(t)?t:x})};
+const done=x=>x.f||x.i||x.n||x.x;
+const F={all:['All',x=>1],todo:['Not sorted',x=>!done(x)],f:['Favorites',x=>x.f],i:['iCloud',x=>x.i],n:['No',x=>x.n],x:['To delete',x=>x.x],s:['Suggested',x=>x.sf||x.si]},FE={all:['All',x=>1],off:['Not on the website',x=>!x.live&&!x.w&&!x.gone],w:['Chosen',x=>x.w],live:['On the website',x=>x.live&&!x.soon],d:['To remove',x=>x.d],soon:['Not online yet',x=>x.soon||x.gone]};
+const Fs=()=>B.edited?FE:F;
+function draw(){document.title=B.name;$('title').textContent=B.name;if(B.edited)return drawEdited();
+ const v=B.items.filter(x=>x.kind=='video').length,p=B.items.length-v,ro=B.items.filter(x=>x.kind=='raw').length;
+ $('count').textContent=`Everything in this folder: ${plural(p,'photo')}${v?` and ${plural(v,'video')}`:''}, from ${B.files} files. A RAW and its JPG count as one photo.`
+ +(B.dup?` ${plural(B.dup,'exact copy').replace('copys','copies')} ${B.dup==1?'is':'are'} shown only once.`:'')+(ro?` ${ro} ${ro==1?'has':'have'} only a RAW.`:'')
+ +(B.empty.length?` These files are empty and can’t be shown: ${B.empty.join(', ')}.`:'')+(B.other.length?` These file types can’t be shown: ${B.other.join(', ')}.`:'');
+ sugg();let h='',last=0,open=false;
+ for(const x of shown(B.items.filter(F[filter][1]))){const t=+new Date(x.dt);if(!open||t-last>45*6e4){h+=(open?'</div>':'')+`<h2>${nice(x.dt)}</h2><div class="g">`;open=true}last=t;
+ const m=sib(x);h+=`<figure data-k="${x.id}"${m.length>1?' class="st"':''} style="--r:${x.r||1.5}"><button class="v${x.kind=='video'?' play':''}" aria-label="Enlarge ${esc(x.file)}"><img loading="lazy" alt="${esc(x.note||x.file)}" src="/thumb/${x.id}">${m.length>1?`<span class="many">${m.length} similar</span>`:''}</button><figcaption>${esc(x.file)}${m.length>1&&x==m[0]?', sharpest':''}${x.kind=='raw'?' (RAW only)':x.kind=='photo'&&!x.raw?' (JPG only)':''} <span class="sug"></span>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</figcaption>${btns(x)}</figure>`}
+ $('grid').innerHTML=h?h+'</div>':'<p style="margin-top:24px">Nothing here.</p>';paint()}
+function drawEdited(){$('count').textContent=`Your finished photos from ${CFG.root}/Edited. Choose the ones to add to or remove from the website, then press Update website.`+(B.other.length?` Only JPEGs can go up, so these aren’t shown: ${B.other.join(', ')}.`:'');
+ $('sug').hidden=!(B.waiting||B.dropped||B.unsent);$('sug').innerHTML='<div class="row"><span>There are changes on this laptop that aren’t online yet.</span><button data-a="site">Continue</button></div>';
+ const g={};B.items.filter(FE[filter][1]).forEach(x=>(g[x.group]=g[x.group]||[]).push(x));
+ $('grid').innerHTML=Object.entries(g).map(([n,l])=>`<h2>${esc(n)}</h2><div class="g">`+l.map(x=>`<figure data-k="${x.id}" style="--r:${x.r||1.5}"><button class="v" aria-label="Enlarge ${esc(x.file)}"><img loading="lazy" alt="${esc(x.file)}" src="/thumb/${x.id}"></button><figcaption>${esc(x.file)}<br>${nice(x.dt)}</figcaption>${btns(x)}</figure>`).join('')+'</div>').join('')||'<p style="margin-top:24px">Nothing here.</p>';paint()}
+const btns=x=>B.edited?`<div class="r" data-k="${x.id}">${x.soon||x.gone?`<span class="live" style="line-height:44px">${x.soon?'Ready':'Removed'}, not online yet</span>`:x.live?`<span class="live" style="line-height:32px;flex:1 0 100%">✓ On the website</span><button data-t="d">Remove from website</button>`:`<button data-t="w">${x.other?'Replace the one on the website':'Website'}</button>`}</div>`:`<div class="r" data-k="${x.id}">${x.kind=='video'?'':'<button data-t="f">Favorite</button>'}<button data-t="i">iCloud</button><button data-t="n">No</button><button data-t="x">Delete</button></div>`;
+$('grid').addEventListener('load',e=>{const f=e.target.closest('figure');if(!f)return;const r=e.target.naturalWidth/e.target.naturalHeight;by[f.dataset.k].r=r;f.style.setProperty('--r',r.toFixed(3))},true);
+$('grid').addEventListener('error',e=>{const f=e.target.closest('figure');if(f)e.target.alt='This one can’t be shown'},true);
+function paint(){const F=Fs(),c=k=>B.items.filter(F[k][1]).length;$('grp').setAttribute('aria-pressed',grouped);
+ $('filters').innerHTML=Object.keys(F).filter(k=>!['s','x','soon','d'].includes(k)||c(k)).map(k=>`<button data-f="${k}" aria-pressed="${k==filter}">${F[k][0]} ${c(k)}</button>`).join('');
+ document.querySelectorAll('.r[data-k]').forEach(r=>{const x=by[r.dataset.k];r.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!x[b.dataset.t]));
+  const g=r.closest('figure');if(g&&!B.edited){g.classList.toggle('n',x.n);g.classList.toggle('x',x.x);g.querySelector('.sug').textContent=!done(x)&&(x.sf||x.si)?'Claude suggests '+[x.sf&&'Favorite',x.si&&'iCloud'].filter(Boolean).join(' + '):''}});
+ document.querySelectorAll('#strip button,#sim button').forEach(b=>{const x=by[b.dataset.s];if(x)for(const t of 'finx')b.classList.toggle(t,!!x[t])})}
+async function put(xs){const set={};xs.forEach(x=>set[x.id]={f:x.f,i:x.i,n:x.n,x:x.x});paint();
+ try{await api('choose',{set})}catch(e){say('Not saved. '+e.message,0)}}
+function toggle(x,t){if(t=='d'){if(!x.live||x.soon)return;x.d=!x.d;paint();return api('site/choose',{id:x.id,on:x.d,remove:true}).catch(e=>say('Not saved. '+e.message,0))}
+ if(t=='w'){if(x.live||x.gone)return;x.w=!x.w;paint();return api('site/choose',{id:x.id,on:x.w}).catch(e=>say('Not saved. '+e.message,0))}
+ if(B.edited||t=='f'&&x.kind=='video')return;const m=sib(x),ch=new Set([x]),had=x.f||x.i;x[t]=!x[t];
+ if(t=='x'){if(x.x){x.f=x.i=x.n=false;if(had)settle(m,ch)}return put([...ch])}if(x[t])x.x=false;
+ if(t=='n'){if(x.n)x.f=x.i=false}else{if(x[t])x.n=false;settle(m,ch)}
+ if(t=='n'&&m.length>1&&!$('v').open){m.forEach(y=>{if(y.x)return;y.n=x.n;if(x.n)y.f=y.i=false;ch.add(y)})}put([...ch])}
+// picking one of several similar shots marks the undecided others as No; taking the pick back opens them again
+function settle(m,ch){if(m.length<2)return;const any=m.some(y=>y.f||y.i);m.forEach(y=>{if(any&&!done(y)){y.n=true;ch.add(y)}else if(!any&&y.n){y.n=false;ch.add(y)}})}
+function bulk(xs,fn){const was=B.items.map(x=>({id:x.id,f:x.f,i:x.i,n:x.n,x:x.x})),ch=new Set(xs);xs.forEach(fn);xs.forEach(x=>settle(sib(x),ch));undo=was.filter(o=>ch.has(by[o.id]));put([...ch]);sugg()}
+function sugg(){const s=B.items.filter(x=>(x.sf||x.si)&&!done(x)),el=$('sug');el.hidden=!s.length&&!undo;
+ el.innerHTML=undo?`<div class="row">Changed ${plural(undo.length,'photo')}. <button data-a="undo">Undo</button><button data-a="keep">Keep</button></div>`
+ :`<div class="row"><span>Claude suggested ${s.filter(x=>x.sf).length} for Favorites and ${s.filter(x=>x.si).length} for iCloud. Press the button to mark them all that way, then change what you like.</span><button data-a="use">Use these suggestions</button></div>`}
+$('sug').onclick=e=>{const a=e.target.dataset.a;if(a=='site')site();if(a=='use'){bulk(B.items.filter(x=>(x.sf||x.si)&&!done(x)),x=>{x.f=x.sf;x.i=x.si});draw()}
+ if(a=='undo'){const u=undo.filter(o=>by[o.id]);u.forEach(o=>Object.assign(by[o.id],o));undo=null;put(u.map(o=>by[o.id]));draw()}if(a=='keep'){undo=null;sugg()}};
+$('filters').onclick=e=>{const k=e.target.dataset.f;if(k){filter=k;draw()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t]'),r=e.target.closest('[data-k]');if(b&&r)return toggle(by[r.dataset.k],b.dataset.t);
+ const v=e.target.closest('figure .v');if(v)view(v.closest('figure').dataset.k)});
+
+// ---- viewer
+function view(id){list=B.items.filter(Fs()[filter][1]);if(!B.edited)list=shown(list);cur=Math.max(0,list.findIndex(x=>x.id==id));if(!list.length)return;
+ $('strip').innerHTML=list.map(x=>`<button data-s="${x.id}" aria-label="${esc(x.file)}"><img loading="lazy" alt="" src="/thumb/${x.id}"></button>`).join('');
+ if(!$('v').open)$('v').showModal();show()}
+$('start').onclick=()=>{if(B.edited){const x=B.items.find(FE[filter][1]);return x&&view(x.id)}let x=B.items.find(x=>!done(x));if(filter!='all'&&filter!='todo')x=B.items.find(F[filter][1]);else{filter='all';draw()}if(!x)return say('Everything here is sorted.');view(x.id)};
+function show(){const m=B.edited?[]:sib(list[cur]),nx=m.length>1?m[(m.indexOf(list[cur])+1)%m.length]:list[cur+1],two=cmp&&nx?[list[cur],nx]:[list[cur]];
+ $('sim').innerHTML=m.length>1?`<span>${m.length} similar, sharpest first:</span>`+m.map(x=>`<button data-s="${x.id}" aria-label="${esc(x.file)}" aria-current="${x==list[cur]}"><img alt="" src="/thumb/${x.id}"></button>`).join(''):'';$('cmp').textContent=m.length>1?'Compare with similar':'Compare with next';
+ $('stage').innerHTML=two.map(x=>`<div class="shot"><div class="z">${x.kind=='video'?`<video controls playsinline poster="/big/${x.id}" src="/play/${x.id}"></video>`:`<img src="/big/${x.id}" alt="${esc(x.note||x.file)}" data-z="${x.id}">`}</div><div><div class="cap">${esc(x.file)}, ${nice(x.dt)}${x.note?'. '+esc(x.note):''}</div>${btns(x)}</div></div>`).join('');
+ $('pos').textContent=`${cur+1} of ${list.length}`;$('cmp').setAttribute('aria-pressed',cmp);paint();
+ document.querySelectorAll('#strip button').forEach((b,i)=>{b.setAttribute('aria-current',i==cur);if(i==cur){const s=$('strip');s.scrollLeft=b.offsetLeft-s.clientWidth/2+b.clientWidth/2}});
+ for(const n of [cur+1,cur+2])if(list[n]&&list[n].kind!='video')new Image().src='/big/'+list[n].id}
+const go=n=>{if(cur+n>=list.length)return say('That was the last one.');if(cur+n>=0){cur+=n;show()}};
+$('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);$('cl').onclick=()=>$('v').close();$('cmp').onclick=()=>{cmp=!cmp;show()};
+$('sim').onclick=e=>{const b=e.target.closest('button');if(b)swap(by[b.dataset.s])};
+function swap(x){const o=list[cur];list[cur]=x;const b=document.querySelector(`#strip button[data-s="${o.id}"]`);if(b){b.dataset.s=x.id;b.querySelector('img').src='/thumb/'+x.id}show()}
+$('strip').onclick=e=>{const b=e.target.closest('button');if(b){cur=list.findIndex(x=>x.id==b.dataset.s);show()}};
+$('v').onclose=()=>{if(!B)return;$('stage').innerHTML='';if(filter!='all'||grouped)draw();document.querySelector(`figure[data-k="${list[cur]?.id}"]`)?.scrollIntoView({block:'center'})};
+$('stage').onclick=e=>{const m=e.target;if(!m.dataset.z)return;const z=m.parentNode,b=m.getBoundingClientRect(),
+ s=Math.min(b.width/m.naturalWidth,b.height/m.naturalHeight),px=(e.clientX-b.x-(b.width-m.naturalWidth*s)/2)/(m.naturalWidth*s),py=(e.clientY-b.y-(b.height-m.naturalHeight*s)/2)/(m.naturalHeight*s);
+ if(z.classList.toggle('big')){const c=()=>{z.scrollLeft=px*m.naturalWidth-z.clientWidth/2;z.scrollTop=py*m.naturalHeight-z.clientHeight/2};c();m.onload=c;m.src='/full/'+m.dataset.z}else{m.onload=null;m.src='/big/'+m.dataset.z}};
+addEventListener('keydown',e=>{if(!$('v').open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName=='VIDEO')return;const k=e.key.toLowerCase(),x=list[cur];if(B.edited&&'finxw'.includes(k)&&k!='w')return;if(k=='w'){if(B.edited)toggle(x,'w');return}
+ if(k=='arrowleft')go(-1);else if(k=='arrowright')go(1);else if(k=='f')toggle(x,'f');else if(k=='i')toggle(x,'i');else if(k=='n'||k=='x')toggle(x,'n');else if(k=='delete')toggle(x,'x');else if(k=='c')$('cmp').click();else if((k=='arrowdown'||k=='arrowup')&&!B.edited){const m=sib(x);if(m.length>1)swap(m[(m.indexOf(x)+(k=='arrowdown'?1:m.length-1))%m.length])}else return;e.preventDefault()});
+let tx=null;$('stage').addEventListener('touchstart',e=>tx=e.touches.length==1&&!e.target.closest('.big,video,button')?[e.touches[0].clientX,e.touches[0].clientY]:null,{passive:true});
+$('stage').addEventListener('touchmove',e=>{if(e.touches.length>1)tx=null},{passive:true});
+$('stage').addEventListener('touchend',e=>{if(!tx)return;const dx=e.changedTouches[0].clientX-tx[0],dy=e.changedTouches[0].clientY-tx[1];tx=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))go(dx<0?1:-1)});
+
+// ---- import from card
+let C=null,nofix=[],csel=null,seenCards='';
+const onImport=()=>location.hash=='#import',gb=n=>n>1e9?(n/1e9).toFixed(1)+' GB':Math.max(1,Math.round(n/1e6))+' MB',dayName=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const what=(p,v)=>[p&&plural(p,'photo'),v&&plural(v,'video')].filter(Boolean).join(' and '),names=l=>esc(l.slice(0,12).join(', '))+(l.length>12?` and ${l.length-12} more`:'');
+const gap=h=>{const a=Math.abs(h),d=Math.floor(a/24),r=+(a%24).toFixed(1);return [d&&plural(d,'day'),r&&plural(r,'hour')].filter(Boolean).join(' and ')};
+function importer(){B=null;C=null;$('home').hidden=$('batch').hidden=true;$('card').hidden=false;document.title='Import';say('');seenCards='';$('cb').innerHTML='<p>Looking for a card…</p>';watch()}
+let wt;async function watch(){clearTimeout(wt);let r;try{r=await api('cards')}catch(e){if(onImport())say(e.message,0);return}
+ $('ni').textContent=r.cards.length&&!onImport()?'Import (card found)':'Import';const j=r.job,busy=['reading','copying','checking'].includes(j.state);
+ if(onImport()){if(busy)progress(j);else if(job0){job0=false;result(j,r.cards)}else if(!$('cres')){const k=r.cards.join('|');if(k!=seenCards||!r.cards.length){seenCards=k;if(!r.cards.length)$('cb').innerHTML='<div class="panel"><p><b>No card found.</b> Put your camera’s card in the laptop. It shows up here by itself.</p></div>';else await card(r.cards)}}}
+ wt=setTimeout(watch,busy&&onImport()?500:3000)}
+let job0=false;
+function progress(j){job0=true;if(!$('pr'))$('cb').innerHTML='<div class="panel" role="status"><p><b id="pt"></b></p><progress id="pr" aria-label="Progress"></progress><p class="dim" id="pf"></p><button data-c="stop">Stop</button></div>';
+ $('pt').textContent={reading:'Reading the card…',copying:'Copying and comparing…',checking:'Checking the photos you already had…'}[j.state];const p=$('pr');if(j.total){p.max=j.total;p.value=j.bytes}else p.removeAttribute('value');
+ $('pf').textContent=j.total?`${gb(j.bytes)} of ${gb(j.total)}. ${j.file}`:''}
+async function card(cs,root){$('cb').innerHTML='<p>Reading the card. A full one can take a minute…</p>';let c;try{c=await api('card?root='+encodeURIComponent(root||cs[0])+'&nofix='+encodeURIComponent(JSON.stringify(nofix)))}catch(e){seenCards='';$('cb').innerHTML=`<p>${esc(e.message)}</p>`;return}
+ if(!onImport())return;C=c;C.all=cs;c.days.sort((a,b)=>!a.day-!b.day);csel=new Set(c.days.map(d=>d.day));drawCard()}
+function drawCard(){const c=C,o=$('cn')?.value||'',nd=c.days.filter(d=>d.day);
+ const warn=c.cams.map(k=>k.hours?`<div class="panel"><label class="row" style="flex-wrap:nowrap"><input type="checkbox" data-fix="${esc(k.cam)}"${k.used?' checked':''}><span><b>The clock of the ${esc(k.cam)} was ${gap(k.hours)} ${k.hours>0?'behind':'ahead'} last time.</b> Correct the dates here too. Untick this if you have set the camera’s clock since.</span></label></div>`:k.odd?`<div class="panel"><b>The clock of the ${esc(k.cam)} looks wrong.</b> It says ${nice(k.first)}. Set the right date for the shoot below.</div>`:'').join('');
+ const notes=[c.empty.length&&`These files are empty on the card, so there is nothing to copy: ${names(c.empty)}.`,c.alone.length&&`These have only a RAW or only a JPEG: ${names(c.alone)}.`,c.other.length&&`These file types aren’t copied: ${names(c.other)}.`].filter(Boolean);
+ $('cb').innerHTML=(c.all.length>1?`<div class="row">${c.all.map(r=>`<button data-root="${esc(r)}" aria-pressed="${r==c.root}">${esc(r.split('/').pop())}</button>`).join('')}</div>`:'')
+ +`<p><b>${c.days.length?plural(c.days.reduce((a,d)=>a+d.files,0),'new file')+' on the card.':c.files?'Nothing new on this card.':'There are no photos on this card.'}</b>${c.have?` ${plural(c.have,'file')} you already have ${c.have==1?'is':'are'} skipped.`:''}${c.binned?` ${plural(c.binned,'file')} you deleted before ${c.binned==1?'is':'are'} skipped too.`:''}</p>${warn}`
+ +(c.days.length?`<div class="days">${c.days.map(d=>`<div class="day"><label><input type="checkbox" data-day="${d.day||''}"${csel.has(d.day)?' checked':''}><span><b>${d.day?dayName(d.day):'Missing halves'}</b><br><span class="dim">${d.day?`${what(d.photos,d.videos)}, ${gb(d.bytes)}`:`${plural(d.files,'RAW or JPEG').replace('JPEGs','JPEG files')} of photos you already have. Goes into ${esc(d.into.join(', '))}`}</span></span></label><span class="ps">${d.pics.map(p=>`<img alt="" loading="lazy" src="/card/${p}">`).join('')}</span></div>`).join('')}</div>`:'')
+ +(nd.length?`<h2>Name the shoot</h2><p class="dim">The ticked days go into one shoot. To make separate shoots, import them one after another.</p><div class="row"><input type="date" id="cd" aria-label="Date"><input type="text" id="cn" maxlength="120" placeholder="Walk in Odense" aria-label="Name of the shoot"></div><p class="dim" id="cw"></p>`:'')
+ +notes.map(n=>`<p>${n}</p>`).join('')+(c.files?`<div class="row" style="margin-top:14px"><button class="go" data-c="go"></button></div>`:'');
+ if($('cn'))$('cn').value=o;dates();label()}
+function dates(){const l=[...csel].filter(Boolean).sort();if($('cd')&&!$('cd').dataset.mine)$('cd').value=l[0]||''}
+function label(){const c=C,b=document.querySelector('[data-c=go]');if(!b)return;const s=c.days.filter(d=>csel.has(d.day)),n=s.reduce((a,d)=>a+d.files,0);b.textContent=n?`Import ${plural(n,'file')} (${gb(s.reduce((a,d)=>a+d.bytes,0))})`:'Check if the card is safe to format';
+ if($('cw')){const f=$('cd').value+' '+$('cn').value.trim(),x=c.folders.some(y=>y.toLowerCase()==f.toLowerCase());$('cw').textContent=$('cn').value.trim()?(x?'That shoot already exists. The photos are added to it: ':'Goes into '+CFG.root+'/Photos/')+f:''}}
+$('cb').addEventListener('input',e=>{const t=e.target;if(t.id=='cd')t.dataset.mine=1;if(t.dataset.day!==undefined){const k=t.dataset.day||null;t.checked?csel.add(k):csel.delete(k);dates()}
+ if(t.dataset.fix){nofix=t.checked?nofix.filter(x=>x!=t.dataset.fix):[...nofix,t.dataset.fix];return card(C.all,C.root)}label()});
+$('cb').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='cn')document.querySelector('[data-c=go]').click()});
+$('cb').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.root)return card(C.all,b.dataset.root);const a=b.dataset.c;
+ if(a=='stop'){b.disabled=true;b.textContent='Stopping after this file…';return api('card/stop',{}).catch(e=>say(e.message))}
+ if(a=='again')return importer();if(a=='sort')return location.hash=encodeURIComponent(b.dataset.n);
+ if(a=='go'){const days=[...csel].filter(Boolean);if(days.length&&!$('cn').value.trim()){$('cn').focus();return say('Give the shoot a name first.')}b.disabled=true;
+  try{const j=await api('card/import',{root:C.root,days,beside:csel.has(null),date:$('cd')?.value||'',name:$('cn')?.value||'',nofix});progress(j);watch()}catch(e){b.disabled=false;say(e.message,9000)}}};
+function result(j,cs){const r=j.result,again='<button data-c="again">Back to the card</button>';
+ if(j.error)return $('cb').innerHTML=`<div class="panel" id="cres"><p><b>The import stopped.</b> ${esc(j.error)}</p>${again}</div>`;
+ const odd=[r.failed.length&&`<b>These could not be copied or don’t match the card:</b> ${names(r.failed)}. Import again to retry them.`,r.damaged.length&&`<b>These are damaged on the card itself.</b> I copied them as they are: ${names(r.damaged)}.`,r.empty.length&&`These are empty on the card: ${names(r.empty)}.`,r.alone.length&&`These have only a RAW or only a JPEG: ${names(r.alone)}.`,r.other.length&&`These file types weren’t copied: ${names(r.other)}.`,r.left&&`${plural(r.left,'new file')} on the card ${r.left==1?'is':'are'} not on the laptop yet.`].filter(Boolean),look=r.damaged.length||r.empty.length||r.other.length;
+ $('cb').innerHTML=`<div class="panel" id="cres"><h2 style="margin:0 0 8px">${r.stopped?'Stopped':r.copied?`${plural(r.copied,'file')} imported`:'Card checked'}</h2>${r.copied?`<p>${r.copied-0?'Every copy was read back and matches the card.':''} ${r.folder?`They are in <b>${esc(r.folder)}</b>.`:''}${CFG.cloud?` ${esc(CFG.cloud)} gets them with the next sync.`:''}</p>`:''}${odd.map(o=>`<p>${o}</p>`).join('')}
+ <p>${r.safe?(look?'<b>Everything else is on the laptop.</b> Look at the files above before you format the card.':`<b class="good">✓ Everything on this card is on the laptop${r.binned?`, except ${plural(r.binned,'file')} you deleted`:''}. It’s safe to format it in the camera.</b>`):'<b>Don’t format the card yet.</b>'+(r.stopped?' Import again to carry on where it stopped.':'')}</p><div class="row">${r.folder&&r.copied?`<button class="go" data-c="sort" data-n="${esc(r.folder)}">Sort these photos</button>`:''}${again}</div></div>`}
+setTimeout(()=>{if(!onImport())watch()},1500);
+
+// ---- finish
+const D=$('d');
+function finish(){const n=k=>B.items.filter(F[k][1]).length,todo=n('todo'),used=new Set(B.items.filter(x=>x.i).map(x=>x.id));
+ D.innerHTML=`<h2>Finish</h2>${todo?`<section><p>${plural(todo,'photo')} not sorted yet.</p><button data-a="rest">Mark the rest as No</button></section>`:''}
+<section><h2>Divide into folders</h2><p>Copies your picks into new folders inside this shoot. The originals stay where they are.</p>
+<p><b>Favorites</b>: ${plural(n('f'),'photo')}, RAW and JPEG together<br><b>iCloud</b>: ${n('i')}, in separate <b>JPEG</b> and <b>RAW</b> folders${B.items.some(x=>x.i&&x.kind=='video')?', plus <b>Videos</b>':''}</p>
+${n('f')+n('i')?'<button data-a="divide" class="go">Divide into folders</button>':'<p class="dim">Choose some photos first.</p>'}<div id="res" role="status"></div></section>
+${n('f')?'<section><h2>Edit</h2><p>Opens the RAW files of your favorites in darktable.</p><button data-a="edit">Open in darktable</button></section>':''}
+${n('x')?`<section><h2>Delete</h2><p>${plural(n('x'),'bad photo')} marked: ${names(B.items.filter(x=>x.x).map(x=>x.file))}.</p><p>Moves the RAW, the JPEG and any copies in this shoot to the laptop’s Trash.${CFG.cloud?` ${esc(CFG.cloud)} removes them at the next sync.`:''}</p><button data-a="del">Move ${n('x')} to the Trash</button><div id="dres" role="status"></div></section>`:''}
+<section><h2>Dates</h2><p>If a camera’s clock was wrong, fix it here before dividing. Only the JPEGs and videos for iCloud get the new date.</p>
+${Object.entries(B.shift).map(([c,s])=>`<div style="margin:10px 0"><b>${esc(c)}</b>: first photo says ${nice(s.first)}${s.hours?`, iCloud will say ${nice(shift(s.first,s.hours))}`:''}.${s.how=='guess'?' That is a guess from the folder’s date.':''}<div class="row"><label>Add <input type="number" data-d value="${Math.trunc(s.hours/24)}"> days</label><label><input type="number" data-h step="any" value="${+(s.hours%24).toFixed(2)}"> hours</label><button data-a="shift" data-c="${esc(c)}">Save</button></div></div>`).join('')}</section><button data-a="x">Close</button>`;if(!D.open)D.showModal()}
+const shift=(s,h)=>+new Date(s)+h*36e5;
+$('fin').onclick=()=>B.edited?site():finish();
+function site(msg=''){const c=B.items.filter(x=>x.w),d=B.items.filter(x=>x.d),any=c.length+d.length,wait=B.waiting||B.dropped||B.unsent;
+ D.innerHTML=`<h2>Update website</h2><section><p><b>1. Prepare.</b> ${any?'Changes the website on this laptop only:':'Nothing chosen to add or remove.'}</p>${any?`<ul>${c.map(x=>`<li>Add ${esc(x.file)} to ${esc(x.to.split('/').slice(0,2).join('/'))}${x.other?', replacing the version there':''}</li>`).join('')}${d.map(x=>`<li>Remove ${esc(x.file)} from the website and from Favorites${x.group=='Only in Favorites'?'. It isn’t in Edited, so the app keeps a copy':''}</li>`).join('')}</ul><button data-a="prepare" class="go">Prepare</button>`:''}</section>
+<section><p><b>2. Look and publish.</b> ${wait?`${[B.waiting&&plural(B.waiting,'photo')+' to add',B.dropped&&plural(B.dropped,'photo')+' to remove'].filter(Boolean).join(', ')||'Changes ready'}. Nothing has changed online yet.`:'Nothing is waiting to go online.'}</p>${wait?`<div class="row"><a href="/site/index.html" target="_blank">Look at it first</a><button data-a="publish"${any?'':' class="go"'}>Publish online</button>${B.waiting||B.dropped?'<button data-a="unprepare">Take it back</button>':''}</div>`:''}</section><p role="status" id="res">${msg}</p><button data-a="x">Close</button>`;if(!D.open)D.showModal()}
+D.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,name=B?.name;try{
+ if(a=='x')D.close();
+ if(a=='rest'){D.close();bulk(B.items.filter(x=>!done(x)),x=>{x.n=true});draw();scrollTo(0,0)}
+ if(a=='edit'){const r=await api('edit',{name});say(`Opening ${plural(r.n,'photo')} in darktable. It can take a moment.`+(r.jpg?` ${r.jpg} only ${r.jpg==1?'has':'have'} a JPG.`:''),9000)}
+ if(a=='shift'){const w=b.parentNode;const h=(+w.querySelector('[data-d]').value||0)*24+(+w.querySelector('[data-h]').value||0);setB(await api('shift',{name,cam:b.dataset.c,hours:h}));draw();finish()}
+ if(a=='divide'){b.disabled=true;$('res').textContent='Copying. This can take a minute…';let r;try{r=await api('divide',{name})}catch(e){$('res').textContent='';throw e}b.disabled=false;
+  $('res').innerHTML=`<p><b>${plural(r.done,'file')} copied${r.skipped?`, ${r.skipped} already there`:''}.</b></p>${r.failed.length?`<p>Not copied: ${esc(r.failed.join(', '))}.</p>`:''}${r.stale.length?`<p>Still there from before, but no longer picked: ${esc(r.stale.join(', '))}. Delete them yourself if you don’t want them.</p>`:''}<p>For iCloud, open iCloud Photos, press its upload button and choose the files in <b>iCloud/JPEG</b>.</p><div class="row"><button data-a="folder">Show the folder</button><a href="https://www.icloud.com/photos" target="_blank" rel="noopener">Open iCloud Photos</a></div>`}
+ if(a=='prepare'||a=='publish'||a=='unprepare'){D.querySelectorAll('button').forEach(b=>b.disabled=true);$('res').textContent=a=='publish'?'Publishing…':'Working…';
+  try{setB(await api('site/'+(a=='unprepare'?'undo':a),{}));draw();site(a=='publish'?'<b>Published.</b> The change shows on '+esc(CFG.address||'your website')+' in about a minute.':a=='prepare'?'<b>Ready.</b> Have a look, then publish.':'Taken back. Your choices are still marked.')}catch(e){setB(await api('edited'));draw();site();throw e}}
+ if(a=='del'){b.disabled=true;$('dres').textContent='Moving to the Trash…';let r;try{r=await api('delete',{name})}catch(e){$('dres').textContent='';throw e}setB(r.view);draw();finish();similar(name);
+  const el=$('dres')||D.appendChild(document.createElement('div'));el.innerHTML=`<p><b>${plural(r.gone,'photo')} moved to the Trash</b> (${plural(r.files,'file')}).</p>${r.later?`<p>${plural(r.later,'photo')} can go after the next sync. ${esc(CFG.cloud||'The')} sync stops if too many files disappear at once. They stay marked, so press the button again then.</p>`:''}${r.failed.length?`<p>Not moved: ${esc(r.failed.join(', '))}.</p>`:''}`}
+ if(a=='folder')await api('open',{name});
+}catch(err){b.disabled=false;say(err.message,9000)}};
+setInterval(()=>api('ping',{}).catch(()=>{}),60000);
+addEventListener('focus',async()=>{if(!B||$('v').open||D.open||undo)return;try{const k=B.edited,b=await api(k?'edited':'batch?name='+encodeURIComponent(B.name)),sg=b=>JSON.stringify(b.items.map(x=>[x.id,x.f,x.i,x.n,x.x,x.w,x.d,x.live]))+b.waiting+'/'+b.dropped+b.unsent;
+ if(B&&B.name==b.name&&!$('v').open&&!D.open&&sg(b)!=sg(B)){const more=!k&&b.items.length!=B.items.length;setB(b);draw();if(more)similar(b.name)}}catch(e){}});
+route();
+</script></body></html>

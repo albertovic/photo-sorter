@@ -1,0 +1,18 @@
+# Only the app itself goes to GitHub. Everything else (photos, choices, logs) stays on the laptop.
+*
+!.gitignore
+!README.md
+!AGENT.md
+!photo_sorter.py
+!index.html
+!icon.png
+!config.example.json
+!photo-sorter.desktop
+# Screenshots made with stock photos
+!docs/
+!docs/shoots.jpg
+!docs/shoot.jpg
+!docs/compare.jpg
+!docs/finish.jpg
+!docs/edited.jpg
+!docs/import.jpg

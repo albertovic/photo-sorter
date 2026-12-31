@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Photo sorter
+Comment=Sort a shoot into Favorites and iCloud memories
+Exec=/usr/bin/python3 /home/YOU/photo-sorter/photo_sorter.py
+Icon=/home/YOU/photo-sorter/icon.png
+Terminal=false
+StartupWMClass=photo-sorter
+Categories=Graphics;Photography;
+Keywords=photos;favorites;icloud;sort;
