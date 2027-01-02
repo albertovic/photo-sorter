@@ -31,14 +31,17 @@ the card is safe to format. It never changes the card.
 | **No** | `3` or `N` | Seen, not picked. The photo stays where it is. |
 | **Delete** | `4` or `Delete` | Very bad photo. Only marks it until you confirm in Finish. |
 
-Click a photo to see it large, click again to zoom in, and use the left and right arrows to move on. **One by one**
-goes through everything you haven't sorted.
+Click a photo to see the whole picture large. Click it again for only the photo on the full screen, and once more, or `Esc`, to
+go back. The arrows and the keys above work there too. To look closer, press `Z` or scroll on the photo, then drag to move around.
+**One by one** goes through everything you haven't sorted.
 
 Every choice is saved right away, so you can close the app or turn off the laptop at any time. **Continue where you
 left off** takes you back to the same photo.
 
 Near-identical shots are grouped, with the sharpest on top. Use `Ctrl` with the left and right arrows to stay inside a group, and
-**Compare with similar** to see two side by side. Picking one marks the others you haven't decided on as No.
+press **Compare** to see them two at a time. Press the left or right arrow to keep the better one. The next shot takes the other's
+place until one is left, and then you choose Favorite or iCloud for it and the rest become No. Nothing is saved before that last
+step. `↑` keeps both, `↓` keeps neither and `Backspace` goes back a step. Zooming goes to the same spot in both photos.
 
 ![Two similar shots side by side](docs/compare.jpg)
 
@@ -84,11 +87,19 @@ your laptop so you can look first, and **Publish online** makes it live.
 
 ### 7. Arrange your website
 
-**Website** shows the site as it is on your laptop. Drag photos, or use the arrows, to change their order inside a section, and
+**Website** shows the site as it is on your laptop. Drag photos, or use the arrows, to change their order inside a month, and
 write captions under them. **Preview** shows the finished page, also as on a phone. Nothing changes online until you press
-**Publish online**, and **Undo order and captions** goes back to what is online.
+**Publish online**, and **Undo my changes** goes back to what is online.
 
 ![Website tab](docs/website.jpg)
+
+Under **Collections** you can group photos into sets of your own. Name one, press **Make collection** and drag photos in from the
+strip at the bottom. A photo can be in several. Once a collection has photos, visitors see the collections first, with a switch
+to the months. Without collections the website shows only the months.
+
+![Making collections](docs/collections.jpg)
+
+![The website with the switch between Collections and Months](docs/site.jpg)
 
 ## Install on Ubuntu 22.04
 
@@ -122,7 +133,7 @@ it is optional, and the file is never uploaded.
 | Shoots | `ROOT/Photos/<date> <name>` |
 | Finished photos | `ROOT/Edited` |
 | Photos on the website | `ROOT/Favorites/<year>/<month>` |
-| Website | `ROOT/website`, a git repository with a `build.py` that builds the pages from `Favorites`. For the Website tab, `build.py --list` prints the sections and photos as JSON, and the app writes `order.txt` and `captions.txt` |
+| Website | `ROOT/website`, a git repository with a `build.py` that builds the pages from `Favorites`. For the Website tab, `build.py --list --collections` prints the months, photos and collections as JSON, and the app writes `order.txt`, `captions.txt` and `collections.txt` |
 | Your choices, settings and logs | `data/` in the app's folder, never uploaded |
 | Previews | `~/.cache/photo-sorter` |
 

@@ -36,15 +36,9 @@ dialog{border:0;padding:20px;background:var(--card);color:var(--ink);max-width:m
 dialog section{border-top:1px solid var(--dim);padding:12px 0}dialog h2{margin:0 0 6px}
 input[type=number]{font:inherit;width:6em;min-height:44px;padding:0 8px}
 #v{padding:0;background:#111;color:#fff;width:100vw;height:100dvh;max-width:none;max-height:none}
-#v[open]{display:grid;grid-template-rows:minmax(0,1fr) auto auto auto}
-#stage{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;min-height:0}
-.shot{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
-.shot .z{overflow:auto;min-height:0;display:flex}.shot .z>*{width:100%;height:100%;object-fit:contain}
-.shot .z img{cursor:zoom-in}.shot .z.big{display:block}.shot .z.big img{width:auto;height:auto;max-width:none;object-fit:none;cursor:zoom-out}
-.shot .cap{text-align:center;font-size:14px;color:#ddd;padding:4px 8px}.shot .r{display:flex;gap:8px;justify-content:center;padding:2px 8px 8px}
+
 #v button{border-color:#999}#v button[aria-pressed=true]{color:#111;background:#eee;border-color:#eee}
 #v button[data-t=f][aria-pressed=true]{background:#ff8a4c;border-color:#ff8a4c}#v button[data-t=i][aria-pressed=true]{background:#7cc0ee;border-color:#7cc0ee}
-#vb{justify-content:center;padding:4px 8px}
 #strip{display:flex;gap:4px;overflow-x:auto;flex:none;padding:6px 8px 16px;height:94px}
 #strip button{flex:none;height:64px;min-height:0;padding:0;border:2px solid transparent;border-bottom-width:6px;border-radius:0}#strip img{height:100%;display:block}
 #strip .f{border-bottom-color:#ff8a4c}#strip .i{border-bottom-color:#7cc0ee}#strip .f.i{border-bottom-color:#ff8a4c;border-top-color:#7cc0ee}#strip .n{opacity:.35}#strip button[aria-current=true]{outline:3px solid #fff;outline-offset:-3px}
@@ -55,7 +49,6 @@ nav button[aria-current=page]{border-color:var(--on)}
 button[data-t=w][aria-pressed=true],button[data-t=d][aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--ont)}
 figure .v .many{position:absolute;right:6px;top:6px;background:#000b;color:#fff;padding:3px 9px;border-radius:3px;font:600 13px system-ui}
 figure.st{box-shadow:5px 5px 0 -1px var(--card),5px 5px 0 0 var(--dim)}
-#sim{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;padding:0 8px;font-size:14px}#sim button{padding:0;min-height:0;height:58px;border:2px solid transparent;border-bottom-width:5px;border-radius:0}#sim img{height:100%;display:block}
 #sim .f{border-bottom-color:#ff8a4c}#sim .i{border-bottom-color:#7cc0ee}#sim .n{opacity:.4}#sim button[aria-current=true]{outline:3px solid #fff;outline-offset:-3px;opacity:1}
 .days{display:grid;gap:10px;margin:14px 0}.day{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--card);padding:10px 14px}.day label{display:flex;gap:10px;align-items:center;min-height:44px;flex:1 1 250px;cursor:pointer}.day .ps{display:flex;gap:4px;height:84px;flex:2 1 380px;overflow:hidden}.day img{height:100%;width:auto;flex:none}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--on);flex:none}input[type=text],input[type=date]{font:inherit;min-height:44px;padding:0 10px;border:1.5px solid var(--dim);border-radius:4px;background:var(--card);color:inherit}#cn{flex:1 1 260px;max-width:460px}
@@ -63,32 +56,40 @@ progress{width:100%;height:14px;accent-color:var(--on)}.good{color:light-dark(#2
 button[data-t=x][aria-pressed=true]{background:#b3261e;border-color:#b3261e;color:#fff}#v button[data-t=x][aria-pressed=true]{background:#e5534b;border-color:#e5534b;color:#fff}figure.x .v{outline:3px solid #b3261e}figure.x .v img{opacity:.3}#strip .x,#sim .x{opacity:.35;border-bottom-color:#e5534b}
 kbd{font:600 12px system-ui;border:1px solid currentColor;border-radius:3px;padding:0 5px;opacity:.75}
 .pk{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.pk label{position:relative;cursor:pointer;font-size:13px;color:var(--dim)}.pk img{display:block;height:96px}.pk input{position:absolute;left:5px;top:5px}.pk label:not(:has(:checked)) img{opacity:.35}
-.shot{position:relative}.set{position:absolute;left:12px;top:12px;background:#000a;color:#fff;padding:8px 12px;border-radius:4px;font-size:15px;line-height:1.5;max-width:180px;pointer-events:none}.set:empty{display:none}.set b{display:block;font-weight:600}.set small{display:block;color:#ccc;font-size:12px;line-height:1.35;margin-top:4px}
-@media(min-width:900px){#stage:not(.two) .z:not(.big)>*{box-sizing:border-box;padding:0 172px}.set{background:none;width:148px;padding:4px 0}}
-#stage.two .set{width:auto;position:static;max-width:none;background:none;padding:2px 8px 0;text-align:center;font-size:14px}#stage.two .set b{display:inline;margin:0 5px}#stage.two .set small{display:inline}
-#stage.two .shot{grid-template-rows:minmax(0,1fr) auto auto}
 .wp .v{cursor:grab;touch-action:none;user-select:none}.wp.drag{opacity:.3}#ghost{position:fixed;z-index:20;pointer-events:none;box-shadow:0 6px 24px #0008;height:150px}.wp input{width:100%;margin-top:6px;font-size:14px;box-sizing:border-box}.wp .r{align-items:center}.wp .r button{flex:0 0 44px;font-size:18px}
 #wf{width:100%;height:calc(100dvh - 210px);min-height:420px;border:1px solid var(--dim);background:#fff;display:block;margin:14px auto}#wf.phone{width:390px}
 #wb{position:fixed;left:16px;bottom:0;z-index:8;width:min(460px,92vw);border:1px solid var(--dim)}.when{display:flex;gap:12px;margin:12px 0}.when img{height:96px;max-width:40%;object-fit:contain;flex:none}.when .row{margin-top:8px}input[type=time]{font:inherit;min-height:44px;padding:0 10px;border:1.5px solid var(--dim);border-radius:4px;background:var(--card);color:inherit}
 .live{color:light-dark(#22703c,#7fd09a);font-weight:600}
+#v[open]{display:grid;grid-template:"s m" minmax(0,1fr) "b b" auto "r r" auto/minmax(0,1fr) auto}
+#stage{grid-area:s;display:grid;grid-template-columns:150px minmax(0,1fr);min-height:0;min-width:0}.z{overflow:hidden;min-height:0;min-width:0;position:relative}.z>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none}
+.info{padding:14px 4px 0 14px;font-size:13px;line-height:1.45;color:#ccc;overflow:hidden;overflow-wrap:anywhere}.cap b{color:#fff}.set{font-size:15px;line-height:1.5;color:#fff;margin-top:12px}.set b{display:block;font-weight:600}.set small{display:block;color:#bbb;font-size:12px;line-height:1.35;margin-top:4px}
+#sim{display:none}#v.many #sim{grid-area:m;display:flex;flex-direction:column;align-items:center;gap:6px;width:96px;overflow-y:auto;padding:12px 6px;font-size:12px;color:#ccc}#sim button{flex:none;padding:0;min-height:0;height:58px;max-width:84px;border:2px solid transparent;border-bottom-width:5px;border-radius:0}#sim img{height:100%;max-width:100%;object-fit:cover;display:block}
+#vb{grid-area:b;justify-content:center;padding:6px 8px;gap:6px;min-height:56px}#vb button{padding:0 11px;font-size:14px}#ch .r{display:flex;gap:6px}#ch{margin:0 8px}#kb{display:none}#strip{display:none!important;grid-area:r}#v.reel:not(.k):not(.full) #strip{display:flex!important}
+#v.full #vb,#v.full .info,#v.full #sim{display:none}#v.full #stage{grid-template-columns:minmax(0,1fr);grid-column:1/-1}#v.full{background:#000}
+#v.k #stage{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;grid-column:1/-1}#v.k #vb>*{display:none}#v.k #vb>#kb{display:flex}#v.k #vb>#zm{display:inline-block}#kb{gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.side{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}.under{display:flex;gap:4px 14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 8px 0;font-size:13px;color:#ccc}.under .cap br{display:none}.under .cap b{margin-right:6px}.under .set{margin:0;font-size:13px}.under .set b{display:inline;margin-right:8px}.under .set small{display:inline}.none{align-self:center;text-align:center}
+.coll{background:var(--card);padding:12px;margin:14px 0}.coll .cn{font-size:20px;font-style:italic;flex:0 1 320px}.cs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;min-height:130px;border:1.5px dashed var(--dim);padding:8px}.cs:empty::after{content:"Drag photos here";margin:auto;color:var(--dim)}
+.cp,.tp{position:relative;cursor:grab;touch-action:none;user-select:none}.cp img{height:130px;display:block}.cp.drag{opacity:.35}.cp button{position:absolute;right:4px;top:4px;min-height:0;width:28px;height:28px;padding:0;line-height:1;background:#000a;color:#fff;border:0;border-radius:50%}
+#tray{position:sticky;bottom:0;z-index:3;display:flex;gap:6px;overflow-x:auto;background:var(--bg);border-top:1px solid var(--dim);padding:10px 0}.tp{flex:none}.tp img{height:88px;display:block}.tp.in::after{content:"✓";position:absolute;right:4px;bottom:4px;background:#22703c;color:#fff;width:20px;height:20px;border-radius:50%;font-size:13px;line-height:20px;text-align:center}.stick{position:sticky;bottom:-20px;background:var(--card);padding:10px 0}
+#wc{margin-top:16px}#v button.go{background:#eee;color:#111;border-color:#eee}
 </style></head><body>
 <nav><button data-go="">Shoots</button><button data-go="toedit">To edit</button><button data-go="edited">Edited</button><button data-go="web">Website</button><button data-go="import" id="ni">Import</button></nav>
 <main id="home"><h1>Photo sorter</h1>
 <p class="dim">Pick a shoot. New folders in <span data-root-name></span>/Photos show up here by themselves.</p><div id="cont" class="panel" hidden></div><div id="folders"></div></main>
 <main id="card" hidden><h1>Import from card</h1><p class="dim">Copies new photos from your camera card into <span data-root-name></span>/Photos and compares every copy with the card. Nothing on the card is changed or deleted.</p><div id="cb"></div></main>
 <main id="tedit" hidden><h1>To edit</h1><p class="dim">Your favorites from every shoot that don’t have a finished version in Edited yet.</p><div id="tb"></div></main>
-<main id="web" hidden><h1>Website</h1><p class="dim">Drag photos to change their order inside a section, and write captions under them. It’s saved on this laptop as you go. Nothing changes online until you press Publish.</p><div id="ws" class="panel" hidden></div><div class="row"><button data-m="arrange" aria-pressed="true">Arrange</button><button data-m="desk" aria-pressed="false">Preview</button><button data-m="phone" aria-pressed="false">Preview on a phone</button></div><div id="wg"></div><iframe id="wf" title="Preview of the website" hidden></iframe></main>
+<main id="web" hidden><h1>Website</h1><p class="dim" id="wh"></p><div id="ws" class="panel" hidden></div><div class="row"><button data-m="arrange" aria-pressed="true">Months</button><button data-m="coll" aria-pressed="false">Collections</button><button data-m="desk" aria-pressed="false">Preview</button><button data-m="phone" aria-pressed="false">Preview on a phone</button></div><div id="wg"></div><div id="wc" hidden></div><iframe id="wf" title="Preview of the website" hidden></iframe></main>
 <main id="batch" hidden><div class="row"><button id="back">All shoots</button></div>
 <h1 id="title" style="margin-top:14px"></h1><p id="count" class="dim"></p><div id="seg" class="row" hidden></div><div id="sug" class="panel" hidden></div>
 <div id="top" class="row"><span id="filters" class="row"></span><button id="grp" aria-pressed="true">Group similar</button><span class="row" style="margin-left:auto;flex-wrap:nowrap"><button id="start" class="go">One by one</button><button id="edt">Edit</button><button id="fin">Finish</button></span></div>
 <div id="grid"></div></main>
-<dialog id="v" aria-label="Photo viewer"><div id="stage"></div><div id="sim"></div><div class="row" id="vb"><button id="pv">Previous</button><span id="pos"></span><button id="nx">Next</button><button id="cmp" aria-pressed="false">Compare with next</button><button id="cl">Close</button></div><div id="strip"></div></dialog>
+<dialog id="v" aria-label="Photo viewer"><div id="stage"></div><div id="sim"></div><div class="row" id="vb"><button id="pv">Previous</button><span id="pos"></span><button id="nx">Next</button><div id="ch"></div><button id="cmp">Compare with next</button><div id="kb"></div><button id="zm" aria-pressed="false" title="Or scroll on the photo">Zoom <kbd>Z</kbd></button><button id="fl" title="Or click the photo">Full screen</button><button id="rl" aria-pressed="false">Filmstrip</button><button id="cl">Close</button></div><div id="strip"></div></dialog>
 <div id="wb" class="panel" role="status" hidden></div><dialog id="d"></dialog><div id="msg" role="status"></div>
 <script type="application/json" id="cfg">{{CONFIG}}</script>
 <script>
 let CFG;try{CFG=JSON.parse(document.getElementById('cfg').textContent)}catch(e){CFG={root:'your photo folder',cloud:'',address:''}}document.querySelectorAll('[data-root-name]').forEach(e=>e.textContent=CFG.root);
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-let B=null,by={},filter='all',grouped=true,stackOf={},cur=0,list=[],cmp=false,undo=null,tm;
+let B=null,by={},filter='all',grouped=true,stackOf={},cur=0,list=[],undo=null,tm;
 const M=$('msg'),say=(t,ms=5000)=>{(document.querySelector('dialog[open]')||document.body).append(M);M.textContent=t;clearTimeout(tm);if(ms)tm=setTimeout(()=>M.textContent='',ms)};
 const api=async(p,d)=>{let r;try{r=await fetch('/api/'+p,d&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})}
 catch(e){throw Error('Photo sorter has closed. Open it again from your apps.')}
@@ -132,7 +133,7 @@ function draw(){document.title=B.name;$('title').textContent=B.name;if(B.edited)
  +(B.empty.length?` These files are empty and can’t be shown: ${B.empty.join(', ')}.`:'')+(B.other.length?` These file types can’t be shown: ${B.other.join(', ')}.`:'');
  sugg();let h='',last=0,open=false;
  for(const x of shown(B.items.filter(F[filter][1]))){const t=+new Date(x.dt);if(!open||t-last>45*6e4){h+=(open?'</div>':'')+`<h2>${nice(x.dt)}</h2><div class="g">`;open=true}last=t;
- const m=sib(x);h+=`<figure data-k="${x.id}"${m.length>1?' class="st"':''} style="--r:${x.r||1.5}"><button class="v${x.kind=='video'?' play':''}" aria-label="Enlarge ${esc(x.file)}"><img loading="lazy" alt="${esc(x.note||x.file)}" src="/thumb/${x.id}">${m.length>1?`<span class="many">${m.length} similar</span>`:''}</button><figcaption>${esc(x.file)}${m.length>1&&x==m[0]?', sharpest':''}${x.kind=='raw'?' (RAW only)':x.kind=='photo'&&!x.raw?' (JPG only)':''} <span class="sug"></span>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</figcaption>${btns(x)}</figure>`}
+ const m=sib(x);h+=`<figure data-k="${x.id}"${m.length>1?' class="st"':''} style="--r:${x.r||1.5}"><button class="v${x.kind=='video'?' play':''}" aria-label="Enlarge ${esc(x.file)}"><img loading="lazy" alt="${esc(x.note||x.file)}" src="/thumb/${x.id}">${m.length>1?`<span class="many" title="Compare them side by side">Compare ${m.length} similar</span>`:''}</button><figcaption>${esc(x.file)}${m.length>1&&x==m[0]?', sharpest':''}${x.kind=='raw'?' (RAW only)':x.kind=='photo'&&!x.raw?' (JPG only)':''} <span class="sug"></span>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</figcaption>${btns(x)}</figure>`}
  $('grid').innerHTML=h?h+'</div>':'<p style="margin-top:24px">Nothing here.</p>';paint()}
 let insta=false;const its=()=>B.edited?B.items.filter(x=>!!x.insta==insta):B.items;
 $('seg').onclick=e=>{const b=e.target.closest('button');if(b){insta=!!b.dataset.i;filter='all';draw()}};
@@ -167,7 +168,7 @@ $('sug').onclick=e=>{const a=e.target.dataset.a;if(a=='site')site();if(a=='use')
  if(a=='undo'){const u=undo.filter(o=>by[o.id]);u.forEach(o=>Object.assign(by[o.id],o));undo=null;put(u.map(o=>by[o.id]));draw()}if(a=='keep'){undo=null;sugg()}};
 $('filters').onclick=e=>{const k=e.target.dataset.f;if(k){filter=k;draw()}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t]'),r=e.target.closest('[data-k]');if(b&&r)return toggle(by[r.dataset.k],b.dataset.t);
- const v=e.target.closest('figure .v');if(v)view(v.closest('figure').dataset.k)});
+ const v=e.target.closest('#grid figure .v');if(v){view(v.closest('figure').dataset.k);if(e.target.closest('.many')&&list[cur])compare()}});
 
 // ---- viewer
 function view(id){list=its().filter(Fs()[filter][1]);if(!B.edited)list=shown(list);cur=list.findIndex(x=>x.id==id);if(cur<0&&!B.edited&&by[id]){const m=sib(by[id]);cur=list.findIndex(x=>m.includes(x));if(cur>=0)list[cur]=by[id]}cur=Math.max(0,cur);if(!list.length)return;
@@ -175,27 +176,73 @@ function view(id){list=its().filter(Fs()[filter][1]);if(!B.edited)list=shown(lis
  if(!$('v').open)$('v').showModal();show()}
 $('start').onclick=()=>{if(B.edited){const x=its().find(FE[filter][1]);return x&&view(x.id)}let x=B.items.find(x=>!done(x));const a=B.items.findIndex(x=>x.id==B.at);if(x&&a>=0&&B.items.slice(a).some(x=>!done(x)))x=B.items[a];if(filter!='all'&&filter!='todo')x=B.items.find(F[filter][1]);else{filter='all';draw()}if(!x)return say('Everything here is sorted.');view(x.id)};
 let at_;const mark=()=>{if(B.edited||!list[cur])return;B.at=list[cur].id;clearTimeout(at_);const d={name:B.name,id:B.at};at_=setTimeout(()=>api('at',d).catch(()=>{}),300)};
-function show(){mark();const m=B.edited?[]:sib(list[cur]),nx=m.length>1?m[(m.indexOf(list[cur])+1)%m.length]:list[cur+1],two=cmp&&nx?[list[cur],nx]:[list[cur]];
- $('sim').innerHTML=m.length>1?`<span>${m.length} similar, sharpest first <kbd>Ctrl</kbd> <kbd>←</kbd> <kbd>→</kbd></span>`+m.map(x=>`<button data-s="${x.id}" aria-label="${esc(x.file)}" aria-current="${x==list[cur]}"><img alt="" src="/thumb/${x.id}"></button>`).join(''):'';$('cmp').textContent=m.length>1?'Compare with similar':'Compare with next';
- $('stage').innerHTML=two.map(x=>`<div class="shot"><div class="z">${x.kind=='video'?`<video controls playsinline poster="/big/${x.id}" src="/play/${x.id}"></video>`:`<img src="/big/${x.id}" alt="${esc(x.note||x.file)}" data-z="${x.id}">`}</div><div><div class="cap">${esc(x.file)}, ${nice(x.dt)}${x.note?'. '+esc(x.note):''}</div>${btns(x)}</div><div class="set" data-x="${x.id}"></div></div>`).join('');$('stage').classList.toggle('two',two.length>1);two.forEach(x=>settings(x.id));for(const n of [cur+1,cur+2])if(list[n])settings(list[n].id);
- $('pos').textContent=`${cur+1} of ${list.length}`;if(!B.edited){const one=$('stage').querySelector('.r');one&&one.querySelectorAll('button').forEach(b=>b.insertAdjacentHTML('beforeend',` <kbd>${{f:1,i:2,n:3,x:4}[b.dataset.t]}</kbd>`))}$('cmp').setAttribute('aria-pressed',cmp);paint();
+const media=x=>x.kind=='video'?`<div class="z"><video controls playsinline poster="/big/${x.id}" src="/play/${x.id}"></video></div>`:`<div class="z"><img src="/big/${x.id}" alt="${esc(x.note||x.file)}" data-z="${x.id}" draggable="false"></div>`;
+const about=x=>`<div class="cap"><b>${esc(x.file)}</b><br>${nice(x.dt)}${x.note?'<br>'+esc(x.note):''}</div><div class="set" data-x="${x.id}"></div>`,keys=(el,l)=>el.querySelectorAll('button').forEach((b,i)=>l[i]&&b.insertAdjacentHTML('beforeend',` <kbd>${l[i]}</kbd>`));
+function show(){K=null;mark();whole();const x=list[cur],m=B.edited?[]:sib(x),V=$('v');V.classList.remove('k');V.classList.toggle('many',m.length>1);
+ $('sim').innerHTML=m.length>1?`<span>${m.length} similar</span>`+m.map(y=>`<button data-s="${y.id}" aria-label="${esc(y.file)}" aria-current="${y==x}"><img alt="" src="/thumb/${y.id}"></button>`).join('')+'<span><kbd>Ctrl</kbd> <kbd>←</kbd> <kbd>→</kbd></span>':'';
+ $('stage').innerHTML=`<div class="info">${about(x)}</div>${media(x)}`;settings(x.id);for(const n of [cur+1,cur+2])if(list[n])settings(list[n].id);
+ $('ch').innerHTML=btns(x);if(!B.edited)$('ch').querySelectorAll('button').forEach(b=>b.insertAdjacentHTML('beforeend',` <kbd>${{f:1,i:2,n:3,x:4}[b.dataset.t]}</kbd>`));
+ $('pos').textContent=`${cur+1} of ${list.length}`;$('cmp').textContent=m.length>1?`Compare ${m.length} similar`:'Compare with next';$('cmp').hidden=m.length<2&&!list[cur+1];paint();
  document.querySelectorAll('#strip button').forEach((b,i)=>{b.setAttribute('aria-current',i==cur);if(i==cur){const s=$('strip');s.scrollLeft=b.offsetLeft-s.clientWidth/2+b.clientWidth/2}});
  for(const n of [cur+1,cur+2])if(list[n]&&list[n].kind!='video')new Image().src='/big/'+list[n].id}
 const SET={};async function settings(id){try{SET[id]=SET[id]||api('settings?id='+id);const s=await SET[id];document.querySelectorAll(`.set[data-x="${id}"]`).forEach(e=>e.innerHTML=s.main.map(x=>`<b>${esc(x)}</b>`).join('')+(s.lens||s.cam?`<small>${esc([s.lens,s.cam].filter(Boolean).join(', '))}</small>`:''))}catch(e){delete SET[id]}}
+// the photo is always shown whole; only the wheel, Z or the Zoom button go closer. Two photos side by side move together
+let Zm={k:1,x:.5,y:.5};const whole=()=>{Zm={k:1,x:.5,y:.5};place()};
+const fit=im=>{const b=im.parentNode,w=b.clientWidth,h=b.clientHeight,r=im.naturalWidth/im.naturalHeight||1.5,fw=Math.min(w,h*r);return{w,h,fw,fh:fw/r}};
+const off=(im,f=fit(im))=>['x','y'].map(a=>{const c=a=='x'?f.w:f.h,l=(a=='x'?f.fw:f.fh)*Zm.k,m=Math.max(0,(l-c)/2);return Math.max(-m,Math.min(m,(.5-Zm[a])*l))});
+function place(){const near=Zm.k>1;document.querySelectorAll('#stage .z img').forEach(im=>{const [x,y]=off(im);im.style.transform=near?`translate(${x}px,${y}px) scale(${Zm.k})`:'';im.style.cursor=near?'grab':K?'default':$('v').classList.contains('full')?'zoom-out':'zoom-in';
+ if(near&&!im.dataset.full){im.dataset.full=1;const n=new Image();n.onload=()=>{if(im.isConnected){im.src=n.src}};n.src='/full/'+im.dataset.z}});$('zm').setAttribute('aria-pressed',near)}
+function zoomTo(k,im,cx,cy){im=im||$('stage').querySelector('.z img');if(!im)return;k=Math.max(1,Math.min(10,k));if(k<1.02)return whole();const f=fit(im),[x,y]=off(im,f),b=im.parentNode.getBoundingClientRect(),px=cx==null?0:cx-b.x-f.w/2,py=cy==null?0:cy-b.y-f.h/2;
+ const u=(px-x)/(f.fw*Zm.k),v=(py-y)/(f.fh*Zm.k);Zm={k,x:.5+u-px/(f.fw*k),y:.5+v-py/(f.fh*k)};hold(im,f);place()}
+const hold=(im,f=fit(im))=>{const [x,y]=off(im,f);Zm.x=.5-x/(f.fw*Zm.k);Zm.y=.5-y/(f.fh*Zm.k)};
+const zoomKey=()=>Zm.k>1?whole():zoomTo(3);$('zm').onclick=zoomKey;
+$('stage').addEventListener('wheel',e=>{const im=e.target.closest('.z')?.querySelector('img');if(!im)return;e.preventDefault();zoomTo(Zm.k*Math.exp(-Math.max(-120,Math.min(120,e.deltaY*(e.deltaMode?30:1)))*.0025),im,e.clientX,e.clientY)},{passive:false});
+let pan=null,panned=false;$('stage').onpointerdown=e=>{panned=false;if(e.target.dataset.z&&!e.button&&Zm.k>1){e.preventDefault();pan={im:e.target,x:e.clientX,y:e.clientY}}};
+addEventListener('pointermove',e=>{if(!pan)return;if(!(e.buttons&1))return pan=null;const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(!panned&&Math.hypot(dx,dy)<4)return;panned=true;const f=fit(pan.im);Zm.x-=dx/(f.fw*Zm.k);Zm.y-=dy/(f.fh*Zm.k);hold(pan.im,f);pan.x=e.clientX;pan.y=e.clientY;place()});
+addEventListener('pointerup',()=>pan=null);addEventListener('resize',()=>{if($('v').open)place()});$('stage').addEventListener('load',e=>{if(e.target.dataset?.z)place()},true);
+$('stage').onclick=e=>{if(!e.target.closest('.z')||e.target.tagName=='VIDEO'||panned)return panned=false;if(Zm.k>1)return whole();if(!K)full(!$('v').classList.contains('full'))};
+// only the photo, on the whole screen
+function full(on){const V=$('v'),was=V.classList.contains('full');if(on==was)return;V.classList.toggle('full',on);try{webkit.messageHandlers.full.postMessage(on)}catch(e){}place();if(on)say('Click or Esc to go back. The arrows and 1 to 4 still work.',2500)}
+$('fl').onclick=()=>full(true);
+const reel=on=>{$('v').classList.toggle('reel',on);$('rl').setAttribute('aria-pressed',on);try{localStorage.reel=on?1:''}catch(e){}place()};$('rl').onclick=()=>reel(!$('v').classList.contains('reel'));try{reel(!!localStorage.reel)}catch(e){}
 const go=n=>{if(cur+n>=list.length)return say('That was the last one.');if(cur+n>=0){cur+=n;show()}};
-$('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);$('cl').onclick=()=>$('v').close();$('cmp').onclick=()=>{cmp=!cmp;show()};
+$('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);$('cl').onclick=()=>$('v').close();
 $('sim').onclick=e=>{const b=e.target.closest('button');if(b)swap(by[b.dataset.s])};
 function swap(x){const o=list[cur];list[cur]=x;const b=document.querySelector(`#strip button[data-s="${o.id}"]`);if(b){b.dataset.s=x.id;b.querySelector('img').src='/thumb/'+x.id}show()}
 $('strip').onclick=e=>{const b=e.target.closest('button');if(b){cur=list.findIndex(x=>x.id==b.dataset.s);show()}};
-$('v').onclose=()=>{if(!B)return;if(stale)reload();$('stage').innerHTML='';if(filter!='all'||grouped)draw();document.querySelector(`figure[data-k="${list[cur]?.id}"]`)?.scrollIntoView({block:'center'})};
-$('stage').onclick=e=>{const m=e.target;if(!m.dataset.z)return;const z=m.parentNode,b=m.getBoundingClientRect(),
- s=Math.min(b.width/m.naturalWidth,b.height/m.naturalHeight),px=(e.clientX-b.x-(b.width-m.naturalWidth*s)/2)/(m.naturalWidth*s),py=(e.clientY-b.y-(b.height-m.naturalHeight*s)/2)/(m.naturalHeight*s);
- if(z.classList.toggle('big')){const c=()=>{z.scrollLeft=px*m.naturalWidth-z.clientWidth/2;z.scrollTop=py*m.naturalHeight-z.clientHeight/2};c();m.onload=c;m.src='/full/'+m.dataset.z}else{m.onload=null;m.src='/big/'+m.dataset.z}};
+$('v').onclose=()=>{K=null;full(false);if(!B)return;if(stale)reload();$('stage').innerHTML='';if(filter!='all'||grouped)draw();document.querySelector(`figure[data-k="${list[cur]?.id}"]`)?.scrollIntoView({block:'center'})};
+$('v').addEventListener('cancel',e=>{if(K||Zm.k>1||$('v').classList.contains('full')){e.preventDefault();back()}});
+const back=()=>{if(Zm.k>1)whole();else if(K)show();else full(false)};
 const step=(x,n)=>{const m=sib(x);if(m.length<2)return say('No similar shots for this one.',2500);swap(m[(m.indexOf(x)+n+m.length)%m.length])};
+
+// ---- compare: two at a time, the better one stays until one is left. Nothing is saved before the last step
+let K=null;
+function compare(){const x=list[cur];if(!x)return;let m=B.edited?[]:sib(x);if(m.length<2)m=[x,list[cur+1]];m=m.filter(y=>y&&!y.x&&y.kind!='video');if(m.length<2)return say('There is nothing to compare this one with.');
+ full(false);whole();K={all:m,a:m[0],b:m[1],q:m.slice(2),kept:[],out:[],was:[],look:B.edited};drawK()}
+$('cmp').onclick=compare;
+function choose(w){if(!K||!K.b||K.look)return;const {a,b,q,kept,out}=K;K.was.push({a,b,q:[...q],kept:[...kept],out:[...out]});
+ if(w=='a'){out.push(b);K.b=q.shift()}else if(w=='b'){out.push(a);K.a=q.shift()}else if(w=='both'){kept.push(a);K.a=q.shift()}else{out.push(a,b);K.a=q.shift();K.b=q.shift()}
+ if(!K.a){K.a=K.b;K.b=undefined}drawK()}
+function drawK(){const V=$('v'),{a,b,q,kept,out,all}=K;V.classList.add('k');V.classList.remove('many');
+ const left=b?[a,b]:[...kept,a].filter(Boolean);K.left=left;$('sim').innerHTML='';
+ $('stage').innerHTML=left.map((x,i)=>`<div class="side">${media(x)}<div class="under">${b&&!K.look?`<button class="go" data-w="${i?'b':'a'}">${i?'Keep this one <kbd>→</kbd>':'<kbd>←</kbd> Keep this one'}</button>`:''}${about(x)}</div></div>`).join('')||'<p class="none">You kept none of them.</p>';left.forEach(x=>settings(x.id));
+ const n=all.length-left.length,bk='<button data-w="back">Back a step <kbd>⌫</kbd></button>';
+ $('kb').innerHTML=K.look?'<button data-w="stop">Stop comparing</button>':b?`<span>${q.length?plural(q.length,'photo')+' after these':'The last two'}</span><button data-w="both">Keep both <kbd>↑</kbd></button><button data-w="none">Neither <kbd>↓</kbd></button>${K.was.length?bk:''}<button data-w="stop">Stop comparing</button>`
+ :left.length?`<span><b>${left.length==1?'This one is left.':left.length+' are left.'}</b>${n?` The other ${n==1?'one becomes':n+' become'} No.`:''} Mark ${left.length==1?'it':'them'} as:</span><button class="go" data-w="f">Favorite <kbd>1</kbd></button><button class="go" data-w="i">iCloud <kbd>2</kbd></button><button data-w="fi">Both</button><button data-w="later">Decide later</button>${bk}<button data-w="stop">Cancel</button>`
+ :`<button class="go" data-w="later">Mark all ${all.length} as No</button>${bk}<button data-w="stop">Cancel</button>`;
+ if(q[0])new Image().src='/big/'+q[0].id;place()}
+function settleK(w){const {left,all}=K;undo=all.map(x=>({id:x.id,f:x.f,i:x.i,n:x.n,x:x.x}));all.forEach(x=>{if(left.includes(x)){if(w!='later'){x.f=w!='i';x.i=w!='f'}x.n=false}else{x.f=x.i=false;x.n=true}});put(all);
+ const k=left[0]||all[0],m=sib(k);K=null;if(m.length>1)swap(k);else cur=Math.max(0,list.indexOf(k));show();sugg();if(cur+1<list.length)go(1);say(left.length?`Kept ${left.map(x=>x.file).join(', ')}.`:'All marked as No.',3000)}
+const press=w=>{if(!K)return;if(w=='stop')return show();if(w=='back'){const p=K.was.pop();if(p){Object.assign(K,p);drawK()}return}if(['a','b','both','none'].includes(w))return choose(w);if(!K.b&&!K.look)settleK(w)};
+$('v').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){e.stopPropagation();press(b.dataset.w)}});
 addEventListener('keydown',e=>{if(!$('v').open||e.metaKey||e.altKey||e.target.tagName=='VIDEO')return;let k=e.key.toLowerCase();const x=list[cur];
+ if(k=='z'&&!e.ctrlKey){zoomKey();return e.preventDefault()}
+ if(K){const w=K.b?{arrowleft:'a',arrowright:'b',arrowup:'both',arrowdown:'none',backspace:'back'}[k]:{1:'f',2:'i',backspace:'back'}[k];if(w&&!(!K.left.length&&w!='back')){press(w);e.preventDefault()}else if(k=='c'){show();e.preventDefault()}return}
  if(e.ctrlKey){if(!B.edited&&k.startsWith('arrow')){step(x,k=='arrowright'||k=='arrowdown'?1:-1);e.preventDefault()}return}
+ if(k=='f11'){full(!$('v').classList.contains('full'));return e.preventDefault()}
  if(!B.edited)k={1:'f',2:'i',3:'n',4:'delete'}[k]||k;if(B.edited&&'finxw'.includes(k)&&k!='w')return;if(k=='w'){if(B.edited)toggle(x,'w');return}
- if(k=='arrowleft')go(-1);else if(k=='arrowright')go(1);else if(k=='f')toggle(x,'f');else if(k=='i')toggle(x,'i');else if(k=='n'||k=='x')toggle(x,'n');else if(k=='delete')toggle(x,'x');else if(k=='c')$('cmp').click();else if((k=='arrowdown'||k=='arrowup')&&!B.edited)step(x,k=='arrowdown'?1:-1);else return;e.preventDefault()});
+ if(k=='arrowleft')go(-1);else if(k=='arrowright')go(1);else if(k=='f')toggle(x,'f');else if(k=='i')toggle(x,'i');else if(k=='n'||k=='x')toggle(x,'n');else if(k=='delete')toggle(x,'x');else if(k=='c')compare();else if((k=='arrowdown'||k=='arrowup')&&!B.edited)step(x,k=='arrowdown'?1:-1);else return;
+ if($('v').classList.contains('full')&&'finxdelete'.includes(k)){const y=list[cur];say([y.f&&'Favorite',y.i&&'iCloud',y.n&&'No',y.x&&'Delete'].filter(Boolean).join(' + ')||'Not sorted',1500)}e.preventDefault()});
 let tx=null;$('stage').addEventListener('touchstart',e=>tx=e.touches.length==1&&!e.target.closest('.big,video,button')?[e.touches[0].clientX,e.touches[0].clientY]:null,{passive:true});
 $('stage').addEventListener('touchmove',e=>{if(e.touches.length>1)tx=null},{passive:true});
 $('stage').addEventListener('touchend',e=>{if(!tx)return;const dx=e.changedTouches[0].clientX-tx[0],dy=e.changedTouches[0].clientY-tx[1];tx=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))go(dx<0?1:-1)});
@@ -259,17 +306,47 @@ addEventListener('focus',()=>{if(location.hash=='#toedit')toEdit()});
 // ---- website: order, captions, preview, publish
 let webMode='arrange',web=null,wq=Promise.resolve();
 async function webTab(){B=null;only('web');document.title='Website';say('');try{await wq;web=await api('web')}catch(e){$('wg').innerHTML='';return say(e.message,0)}if(location.hash!='#web')return;drawWeb();webShow()}
-function webShow(){document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==webMode));const p=webMode!='arrange';$('wg').hidden=p;$('wf').hidden=!p;$('wf').className=webMode=='phone'?'phone':'';if(p)$('wf').src='/preview/index.html?'+Date.now()}
-let barHtml='';function webBar(){const w=web,l=[w.waiting&&plural(w.waiting,'photo')+' added',w.dropped&&plural(w.dropped,'photo')+' removed',w.changed.includes('order.txt')&&'a new order',w.changed.includes('captions.txt')&&'captions'].filter(Boolean),pick=w.picks+w.drops;
+function webShow(){document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==webMode));const p=webMode!='arrange'&&webMode!='coll';$('wg').hidden=webMode!='arrange';$('wc').hidden=webMode!='coll';$('wh').textContent=(webMode=='coll'?'Group photos into collections. Drag them in from the strip below, and drag to change the order. Visitors see the collections first and can switch to the months.':webMode=='arrange'?'Drag photos to change their order inside a month, and write captions under them.':'This is how your website will look.')+' It’s saved on this laptop as you go. Nothing changes online until you press Publish.';$('wf').hidden=!p;$('wf').className=webMode=='phone'?'phone':'';if(p)$('wf').src='/preview/index.html?'+Date.now()}
+let barHtml='';function webBar(){const w=web,l=[w.waiting&&plural(w.waiting,'photo')+' added',w.dropped&&plural(w.dropped,'photo')+' removed',w.changed.includes('order.txt')&&'a new order',w.changed.includes('captions.txt')&&'captions',w.changed.includes('collections.txt')&&'collections'].filter(Boolean),pick=w.picks+w.drops;
  $('ws').hidden=!pick&&!w.unsent;const h=(pick?`<div class="row"><span>${[w.picks&&plural(w.picks,'photo')+' to add',w.drops&&plural(w.drops,'photo')+' to remove'].filter(Boolean).join(' and ')}, chosen in Edited but not in the preview yet.</span><button data-p="prepare">Put in the preview</button></div>`:'')
- +(w.unsent?`<div class="row"><span><b>Not online yet:</b> ${l.join(', ')||'small changes to the pages'}.</span><button data-p="ask" class="go">Publish online</button>${w.changed.length?'<button data-p="askreset">Undo order and captions</button>':''}${w.waiting||w.dropped?'<button data-p="undo">Take back the photos</button>':''}</div>`:'');if(h!=barHtml||!$('ws').innerHTML)$('ws').innerHTML=barHtml=h}   // unchanged buttons stay, so a click is never lost
-function drawWeb(){webBar();$('wg').innerHTML=web.groups.map(g=>`<h2>${esc(g.label)}</h2><div class="g">`+g.photos.map(p=>`<figure class="wp" data-s="${esc(p.source)}" style="--r:${(p.w/p.h).toFixed(3)}"><div class="v"><img src="/preview/photos/${encodeURIComponent(p.slug)}-thumb.jpg" alt="${esc(p.source)}" draggable="false" loading="lazy"></div><input type="text" maxlength="500" placeholder="Caption (optional)" aria-label="Caption for ${esc(p.source)}" value="${esc(p.caption)}"><div class="r"><button data-mv="-1" aria-label="Move earlier">←</button><button data-mv="1" aria-label="Move later">→</button><span class="dim">${esc(p.source.split('/').pop())}</span></div></figure>`).join('')+'</div>').join('')||'<p>No photos on the website yet.</p>'}
+ +(w.unsent?`<div class="row"><span><b>Not online yet:</b> ${l.join(', ')||'small changes to the pages'}.</span><button data-p="ask" class="go">Publish online</button>${w.changed.length?'<button data-p="askreset">Undo my changes</button>':''}${w.waiting||w.dropped?'<button data-p="undo">Take back the photos</button>':''}</div>`:'');if(h!=barHtml||!$('ws').innerHTML)$('ws').innerHTML=barHtml=h}   // unchanged buttons stay, so a click is never lost
+function drawWeb(){webBar();drawColl();$('wg').innerHTML=web.groups.map(g=>`<h2>${esc(g.label)}</h2><div class="g">`+g.photos.map(p=>`<figure class="wp" data-s="${esc(p.source)}" style="--r:${(p.w/p.h).toFixed(3)}"><div class="v"><img src="/preview/photos/${encodeURIComponent(p.slug)}-thumb.jpg" alt="${esc(p.source)}" draggable="false" loading="lazy"></div><input type="text" maxlength="500" placeholder="Caption (optional)" aria-label="Caption for ${esc(p.source)}" value="${esc(p.caption)}"><div class="r"><button data-mv="-1" aria-label="Move earlier">←</button><button data-mv="1" aria-label="Move later">→</button><span class="dim">${esc(p.source.split('/').pop())}</span></div></figure>`).join('')+'</div>').join('')||'<p>No photos on the website yet.</p>'}
 const webSave=d=>wq=wq.then(async()=>{try{web=await api('web/save',d);if(location.hash=='#web')webBar()}catch(e){say('Not saved. '+e.message,9000);try{web=await api('web');if(location.hash=='#web')drawWeb()}catch(x){}}});
 const saveOrder=g=>webSave({order:[...g.children].map(f=>f.dataset.s)});
 const capSave=i=>{clearTimeout(i.t);if(i.value==i.dataset.v)return;i.dataset.v=i.value;webSave({captions:{[i.closest('.wp').dataset.s]:i.value}})};
 $('wg').onchange=e=>{if(e.target.matches('input'))capSave(e.target)};$('wg').oninput=e=>{const i=e.target;if(i.matches('input')){clearTimeout(i.t);i.t=setTimeout(()=>i.isConnected&&capSave(i),900)}};
 $('wg').onkeydown=e=>{if(e.key=='Enter'&&e.target.matches('input'))e.target.blur()};
 $('wg').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b)return;const f=b.closest('.wp'),t=b.dataset.mv<0?f.previousElementSibling:f.nextElementSibling;if(!t)return;b.dataset.mv<0?t.before(f):t.after(f);b.focus();saveOrder(f.parentNode)};
+// collections: the page is the list, every change saves it as a whole
+const flat=()=>web.groups.flatMap(g=>g.photos),pic=p=>`<img src="/preview/photos/${encodeURIComponent(p.slug)}-thumb.jpg" alt="${esc(p.source)}" draggable="false" loading="lazy">`;
+const cpic=p=>`<div class="cp" data-s="${esc(p.source)}">${pic(p)}<button data-k2="off" aria-label="Take ${esc(p.source.split('/').pop())} out of this collection" title="Take out">×</button></div>`;
+function drawColl(){const at=Object.fromEntries(flat().map(p=>[p.source,p])),L=web.collections;if(!L)return $('wc').innerHTML='<p>Close Photo sorter and open it again to use collections.</p>';
+ $('wc').innerHTML=`<div class="row"><input type="text" id="cname" maxlength="60" placeholder="Name of a new collection" aria-label="Name of a new collection"><button data-k2="new" class="go">Make collection</button></div>`
+ +L.map((c,i)=>`<section class="coll"><div class="row"><input type="text" maxlength="60" class="cn" value="${esc(c.name)}" aria-label="Name of the collection"><span class="dim">${c.photos.length?plural(c.photos.length,'photo'):'Empty, so not on the website yet'}</span><button data-k2="add">Add photos</button><button data-k2="up" aria-label="Move ${esc(c.name)} up"${i?'':' disabled'}>↑</button><button data-k2="down" aria-label="Move ${esc(c.name)} down"${i<L.length-1?'':' disabled'}>↓</button><button data-k2="del">Delete collection</button></div><div class="cs">${c.photos.map(s=>at[s]?cpic(at[s]):'').join('')}</div></section>`).join('')
+ +(L.length?`<div id="tray" aria-label="All photos on the website">${flat().map(p=>`<div class="tp${L.some(c=>c.photos.includes(p.source))?' in':''}" data-s="${esc(p.source)}" title="Drag into a collection">${pic(p)}</div>`).join('')}</div>`:'<p class="dim">No collections yet, so the website shows the months, as it does now.</p>')}
+const readColl=()=>[...$('wc').querySelectorAll('.coll')].map(c=>({name:c.querySelector('.cn').value,photos:[...c.querySelectorAll('.cp')].map(x=>x.dataset.s)}));
+const collSave=l=>{web.collections=l;const sx=$('tray')?.scrollLeft||0;drawColl();if($('tray'))$('tray').scrollLeft=sx;return wq=wq.then(async()=>{try{const w=await api('web/collections',{collections:l});w.collections=web.collections;web=w;if(location.hash=='#web')webBar()}catch(e){say('Not saved. '+e.message,9000);try{web=await api('web');if(location.hash=='#web')drawWeb()}catch(x){}}})};
+const newColl=()=>{const n=$('cname').value.trim();if(!n){$('cname').focus();return say('Give the collection a name first.')}const l=readColl();if(l.some(c=>c.name.trim().toLowerCase()==n.toLowerCase()))return say('There is already a collection with that name.');collSave([...l,{name:n,photos:[]}])};
+$('wc').onkeydown=e=>{if(e.key!='Enter')return;if(e.target.id=='cname')newColl();else if(e.target.matches('.cn'))e.target.blur()};
+$('wc').onchange=e=>{if(e.target.matches('.cn')){const i=[...$('wc').querySelectorAll('.cn')].indexOf(e.target);if(!e.target.value.trim()){e.target.value=web.collections[i].name;return say('A collection needs a name.')}collSave(readColl())}};
+$('wc').onclick=e=>{const b=e.target.closest('[data-k2]');if(!b)return;const a=b.dataset.k2;if(a=='new')return newColl();const c=b.closest('.coll'),i=[...$('wc').querySelectorAll('.coll')].indexOf(c),l=readColl();
+ if(a=='off'){const s=b.parentNode.dataset.s;l[i].photos=l[i].photos.filter(x=>x!=s);collSave(l)}
+ if(a=='up'||a=='down'){const [x]=l.splice(i,1);l.splice(i+(a=='up'?-1:1),0,x);collSave(l)}
+ if(a=='del'){const go=()=>{l.splice(i,1);collSave(l)};if(!l[i].photos.length)return go();D.innerHTML=`<h2>Delete ${esc(l[i].name)}?</h2><p>Its photos stay on the website under Months, and in Favorites.</p><div class="row"><button class="go" id="cgo">Delete collection</button><button data-a="x">Keep it</button></div>`;D.showModal();$('cgo').onclick=()=>{D.close();go()}}
+ if(a=='add'){D.innerHTML=`<h2>Photos in ${esc(l[i].name)}</h2>${web.groups.map(g=>`<p class="dim">${esc(g.label)}</p><div class="pk">${g.photos.map(p=>`<label>${pic(p)}<input type="checkbox" value="${esc(p.source)}" aria-label="${esc(p.source)}"${l[i].photos.includes(p.source)?' checked':''}></label>`).join('')}</div>`).join('')}<div class="row stick"><button class="go" id="cgo">Done</button><button data-a="x">Cancel</button></div>`;D.showModal();
+  $('cgo').onclick=()=>{const t=[...D.querySelectorAll(':checked')].map(x=>x.value);l[i].photos=[...l[i].photos.filter(s=>t.includes(s)),...t.filter(s=>!l[i].photos.includes(s))];D.close();collSave(l)}}};
+// dragging from the strip into a collection, inside one, or from one to another
+let cd=null;
+$('wc').onpointerdown=e=>{const x=e.target.closest('.cp,.tp');if(!x||e.button||e.target.closest('button'))return;e.preventDefault();document.activeElement?.blur?.();cd={src:x,x:e.clientX,y:e.clientY}};
+addEventListener('pointermove',e=>{if(!cd)return;if(!(e.buttons&1))return cdrop();if(!cd.g){if(Math.hypot(e.clientX-cd.x,e.clientY-cd.y)<6)return;cd.g=cd.src.querySelector('img').cloneNode();cd.g.id='ghost';document.body.append(cd.g);
+  if(cd.src.matches('.cp'))cd.el=cd.src;else{const t=document.createElement('div');t.innerHTML=cpic(flat().find(p=>p.source==cd.src.dataset.s));cd.el=t.firstChild}cd.el.classList.add('drag');
+  cd.t=setInterval(()=>{const y=cd?.my;if(y<90)scrollBy(0,-14);else if(y>innerHeight-150&&y<innerHeight-118)scrollBy(0,14)},16)}
+ cd.my=e.clientY;cd.g.style.left=e.clientX+12+'px';cd.g.style.top=e.clientY+12+'px';const o=document.elementFromPoint(e.clientX,e.clientY),box=o?.closest('.coll')?.querySelector('.cs');
+ if(!box){if(cd.src.matches('.tp'))cd.el.remove();return}
+ if([...box.children].some(c=>c!=cd.el&&c.dataset.s==cd.el.dataset.s))return;const t=o.closest('.cp');if(t==cd.el)return;if(!t){if(cd.el.parentNode!=box)box.append(cd.el);return}
+ const b=t.getBoundingClientRect();e.clientX<b.x+b.width/2?t.previousElementSibling!=cd.el&&t.before(cd.el):t.nextElementSibling!=cd.el&&t.after(cd.el)});
+const cdrop=()=>{if(!cd)return;const c=cd;cd=null;clearInterval(c.t);if(!c.g)return;c.g.remove();c.el.classList.remove('drag');const l=readColl();if(JSON.stringify(l)!=JSON.stringify(web.collections))collSave(l)};
+addEventListener('pointerup',cdrop);addEventListener('pointercancel',cdrop);
 let dr=null,scr;
 $('wg').onpointerdown=e=>{const v=e.target.closest('.wp .v');if(!v||e.button)return;e.preventDefault();document.activeElement?.blur?.();dr={f:v.parentNode,x:e.clientX,y:e.clientY,was:[...v.parentNode.parentNode.children]}};
 addEventListener('pointermove',e=>{if(!dr)return;if(!(e.buttons&1))return drop();if(!dr.g){if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<6)return;dr.g=dr.f.querySelector('img').cloneNode();dr.g.id='ghost';document.body.append(dr.g);dr.f.classList.add('drag');scr=setInterval(()=>{const y=dr?.my;if(y<90)scrollBy(0,-14);if(y>innerHeight-70)scrollBy(0,14)},16)}
@@ -280,7 +357,7 @@ addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-m],[data-p]');if(!b)return;if(b.dataset.m){webMode=b.dataset.m;await wq;return webShow()}
  const a=b.dataset.p,ask=(t,x,go,l)=>{D.innerHTML=`<h2>${t}</h2><p>${x}</p><div class="row"><button class="go" data-p="${go}">${l}</button><button data-a="x">Not now</button></div>`;D.showModal()};
  if(a=='ask')return ask('Publish online?',`Everything in the preview goes live on ${esc(CFG.address||'your website')}. It takes about a minute to show.`,'publish','Publish online');
- if(a=='askreset')return ask('Undo order and captions?','Goes back to the order and captions that are online now.','reset','Undo them');
+ if(a=='askreset')return ask('Undo your changes?','Goes back to the order, captions and collections that are online now. Added or removed photos stay as they are.','reset','Undo them');
  b.disabled=true;say(a=='publish'?'Publishing…':'Working…',0);try{await wq;await api(a=='reset'?'web/reset':'site/'+a,{});D.close();await webTab();say(a=='publish'?'Published. It shows online in about a minute.':'Done.')}catch(x){D.close();say(x.message,12000);webTab()}});
 
 // ---- finish

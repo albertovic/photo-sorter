@@ -361,7 +361,7 @@ def preview(it, size):
             im.draft('RGB', (size, size))
             im = ImageOps.exif_transpose(im).convert('RGB')
             im.thumbnail((size, size), Image.LANCZOS)
-            im.save(tmp, quality=82, progressive=True)
+            im.save(tmp, quality=82 if size < 9999 else 92, progressive=True)
         os.replace(tmp, dst)
     return dst
 
@@ -548,6 +548,9 @@ def edited():
 
 
 def git(*a, ok=False):
+    g = f'{SITE}/.git'
+    if os.path.exists(f'{g}/HEAD') and not os.path.exists(f'{g}/index') and a[0] != 'read-tree':
+        git('read-tree', 'HEAD', ok=True)                     # a sync tool can set git's index aside; this makes it again, files stay as they are
     e = dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=15')
     r = subprocess.run(['git', '-C', SITE, *a], capture_output=True, text=True, env=e, timeout=300)
     if r.returncode and not ok:
@@ -555,13 +558,14 @@ def git(*a, ok=False):
     return r.stdout.strip() if not r.returncode else ''
 
 
-WEB_FILES = ('order.txt', 'captions.txt')
+WEB_FILES = ('order.txt', 'captions.txt', 'collections.txt')
+PAGES = ('photos', 'index.html', 'about.html', 'months.html')
 
 
 def not_online():
     """Changes to the pages on this laptop that were not published yet."""
     return git('rev-list', '--count', '@{u}..HEAD', ok=True) not in ('', '0') or bool(
-        git('status', '--porcelain', '--', 'photos', 'index.html', 'about.html', *WEB_FILES, ok=True))
+        git('status', '--porcelain', '--', *PAGES, *WEB_FILES, ok=True))
 
 
 def rebuild(*more):
@@ -575,13 +579,14 @@ def web_view():
     """What is on the website on this laptop, section by section, the way build.py puts it."""
     with site_lock:
         try:
-            groups = json.loads(rebuild('--list').strip().splitlines()[-1])
-        except (ValueError, IndexError):
-            raise RuntimeError('This website can’t be arranged here yet: its build.py has no --list option.')
+            site = json.loads(rebuild('--list', '--collections').strip().splitlines()[-1])
+            groups, colls = site['groups'], site['collections']
+        except (ValueError, IndexError, TypeError):
+            raise RuntimeError('This website can’t be arranged here yet: its build.py has no --list --collections option.')
         st = site_state()
         out = [w for w in st['waiting'] if w.get('drop')]
         now = {m['md5'] for m in info(edited_files() + edited_files(FAVS)).values()}
-        return dict(groups=groups, picks=sum(k in now for k in st['picks']), drops=sum(k in now or k in st['sent'] for k in st['drops']), waiting=len(st['waiting']) - len(out), dropped=len(out),
+        return dict(groups=groups, collections=colls, picks=sum(k in now for k in st['picks']), drops=sum(k in now or k in st['sent'] for k in st['drops']), waiting=len(st['waiting']) - len(out), dropped=len(out),
                     changed=[f for f in WEB_FILES if git('status', '--porcelain', '--', f, ok=True)], unsent=not_online())
 
 
@@ -627,8 +632,29 @@ def web_save(order, captions):
         return web_view()
 
 
+def web_collections(colls):
+    """All collections in their order: [{name, photos}]. One without photos is kept here, but not shown on the website."""
+    with site_lock:
+        known = {p['source'] for g in web_view()['groups'] for p in g['photos']}
+        out, names = ['# The collections on the website: [Name], then its photos in order. Photo sorter writes this file.'], set()
+        for s in colls:
+            name = re.sub(r'[\[\]\x00-\x1f]', ' ', str(s['name']))
+            name = ' '.join(name.split())[:60]
+            if not name:
+                raise RuntimeError('Give the collection a name.')
+            if name.lower() in names:
+                raise RuntimeError(f'There is already a collection called {name}.')
+            if not set(s['photos']) <= known:
+                raise RuntimeError('The website changed in the meantime. Open this tab again.')
+            names.add(name.lower())
+            out += ['', f'[{name}]', *dict.fromkeys(s['photos'])]
+        if colls or web_lines('collections.txt'):
+            web_write('collections.txt', '\n'.join(out) + '\n')
+        return web_view()
+
+
 def web_reset():
-    """Back to the order and captions that are online. What was there is kept in the app's own data."""
+    """Back to the order, captions and collections that are online. What was there is kept in the app's own data."""
     with site_lock:
         for f in WEB_FILES:
             if git('status', '--porcelain', '--', f, ok=True):
@@ -726,9 +752,8 @@ def site_publish():
         rebuild()
         if git('rev-list', '--count', 'HEAD..@{u}') != '0':
             raise RuntimeError('The website was changed from somewhere else. Ask Claude to bring the two together first.')
-        ours = ['photos', 'index.html', 'about.html'] + [f for f in ('build.py', *WEB_FILES)
-                                                         if os.path.exists(f'{SITE}/{f}') or git('ls-files', '--', f)]
-        texts = [w for f, w in zip(WEB_FILES, ('order', 'captions')) if git('status', '--porcelain', '--', f, ok=True)]
+        ours = [f for f in (*PAGES, 'build.py', 'style.css', 'README.md', *WEB_FILES) if os.path.exists(f'{SITE}/{f}') or git('ls-files', '--', f)]
+        texts = [w for f, w in zip(WEB_FILES, ('order', 'captions', 'collections')) if git('status', '--porcelain', '--', f, ok=True)]
         git('add', '-A', '--', *ours)
         if git('diff', '--cached', '--name-only', '--', *ours):
             out = sum(bool(x.get('drop')) for x in st['waiting'])
@@ -1557,8 +1582,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.file(playable(it), cache=True)
                 if m[1] == 'full' and it['kind'] != 'raw':
                     return self.file(it['path'])
-                if m[1] == 'full':
-                    return self.send(embedded(it), 'image/jpeg')
+                if m[1] == 'full':                             # turned the right way up, like the previews
+                    return self.file(preview(it, 9999), cache=True)
                 return self.file(preview(it, 700 if m[1] == 'thumb' else 2000), cache=True)
             self.send({'error': 'not found'}, code=404)
         except (BrokenPipeError, ConnectionResetError):
@@ -1659,6 +1684,8 @@ class Handler(BaseHTTPRequestHandler):
             return {'prepare': site_prepare, 'undo': site_undo, 'publish': site_publish}[self.path[10:]]()
         if self.path == '/api/web/save':
             return web_save(d.get('order') or [], d.get('captions') or {})
+        if self.path == '/api/web/collections':
+            return web_collections(d['collections'])
         if self.path == '/api/web/reset':
             return web_reset()
         if self.path == '/api/divide':
@@ -1771,8 +1798,12 @@ def window(url, done):
             return app.get_windows()[0].present()
         win = Gtk.ApplicationWindow(application=app, title='Photo sorter')
         win.set_default_size(1280, 860)
+        win.maximize()
         win.set_icon_from_file(f'{HERE}/icon.png')
         view = WebKit2.WebView()
+        talk = view.get_user_content_manager()                 # the page asks for the whole screen for one photo
+        talk.register_script_message_handler('full')
+        talk.connect('script-message-received::full', lambda m, r: win.fullscreen() if r.get_js_value().to_boolean() else win.unfullscreen())
         view.get_context().set_preferred_languages(['en-GB'])   # day/month/year and 24 hours in the date fields
         view.connect('decide-policy', policy)
         view.connect('context-menu', lambda *a: True)
